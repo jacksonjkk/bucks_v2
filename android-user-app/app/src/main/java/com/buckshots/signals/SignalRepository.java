@@ -61,7 +61,9 @@ public final class SignalRepository {
     }
     private JSONObject get(String address) throws Exception {
         HttpURLConnection connection = (HttpURLConnection) new URI(address).toURL().openConnection();
-        connection.setConnectTimeout(10000); connection.setReadTimeout(12000);
+        // Generous read timeout: free-tier hosts (Render) sleep when idle and
+        // can take up to ~60s to wake and answer the first request.
+        connection.setConnectTimeout(15000); connection.setReadTimeout(65000);
         connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Accept", "application/json");
         connection.setRequestProperty("Cache-Control", "no-cache");

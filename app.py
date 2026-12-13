@@ -62,12 +62,20 @@ async def _basic_auth(request, call_next):
 
     The EC2 deployment terminates auth in Caddy and leaves this unset. Public
     hosts without a reverse proxy (e.g. Render) should set DASHBOARD_PASSWORD
-    (and optionally DASHBOARD_USER, default "admin") to protect the mutating
-    endpoints (/api/sync, /api/repair, /api/replay). /health stays public so
-    platform health checks keep working.
+    (and optionally DASHBOARD_USER, default "admin") to protect the dashboard
+    and the mutating endpoints (/api/sync, /api/repair, /api/replay).
+
+    Public, mirroring the EC2 Caddy "@mobile" policy: /health (platform
+    health checks) and the read-only feed GETs the Android app uses without
+    credentials (/api/status, /api/signals, /api/signals/*). Anyone with the
+    URL can still read the signal feed there, exactly as on EC2.
     """
     password = os.environ.get("DASHBOARD_PASSWORD", "")
-    if not password or request.url.path == "/health":
+    path = request.url.path
+    mobile_public = request.method == "GET" and (
+        path in ("/api/status", "/api/signals") or path.startswith("/api/signals/")
+    )
+    if not password or path == "/health" or mobile_public:
         return await call_next(request)
     expected_user = os.environ.get("DASHBOARD_USER", "admin")
     authorized = False

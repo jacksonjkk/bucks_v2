@@ -132,6 +132,12 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(self.client.get("/").status_code, 401)
         self.assertEqual(self.client.get("/", auth=("admin", "wrong")).status_code, 401)
         self.assertEqual(self.client.get("/", auth=("admin", "test-secret")).status_code, 200)
+        # Read-only feed used by the Android app (no credentials) stays public,
+        # mirroring the EC2 Caddy "@mobile" policy; mutating routes stay closed.
+        self.assertEqual(self.client.get("/api/status").status_code, 200)
+        self.assertEqual(self.client.get("/api/signals", params={"symbol": SYMBOL}).status_code, 200)
+        self.assertEqual(self.client.get(f"/api/signals/{SIGNAL_ID}").status_code, 200)
+        self.assertEqual(self.client.post("/api/sync", json={}).status_code, 401)
 
     def test_replay_reports_per_pair_errors(self) -> None:
         response = self.client.post("/api/replay", json={"symbol": "frxGBPUSD"})

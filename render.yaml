@@ -10,9 +10,12 @@
 #   Render persistent disk and set SIGNALS_DB=<mount>/signals.db for a
 #   longer-lived test instance.
 # - DASHBOARD_PASSWORD is prompted for at deploy time (sync: false) and is
-#   never stored in git. Leave it unset only for a throwaway local test:
-#   the mutating endpoints (/api/sync, /api/repair, /api/replay) are
-#   otherwise public. /health stays unauthenticated for health checks.
+#   never stored in git. With it set, the dashboard and the mutating
+#   endpoints (/api/sync, /api/repair, /api/replay) require Basic auth,
+#   while /health and the read-only feed GETs (/api/status, /api/signals*)
+#   stay public for platform health checks and the Android app, mirroring
+#   the EC2 Caddy "@mobile" policy. Leave it unset only for a throwaway
+#   local test.
 services:
   - type: web
     name: buckshots-signal-v2

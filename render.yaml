@@ -1,0 +1,27 @@
+# Render Blueprint for VERSION TESTING only.
+#
+# Creates a single Docker web service from this repository. Notes:
+# - No worker service: candles/signals refresh only when someone calls
+#   POST /api/sync (or the dashboard sync action). Add a Render background
+#   worker running `python live_worker.py --db <db> --interval 60` sharing
+#   the same database for continuous updates.
+# - No persistent disk by default: SIGNALS_DB is unset, so SQLite lives in
+#   the container filesystem and resets on restart/redeploy. Attach a
+#   Render persistent disk and set SIGNALS_DB=<mount>/signals.db for a
+#   longer-lived test instance.
+# - DASHBOARD_PASSWORD is prompted for at deploy time (sync: false) and is
+#   never stored in git. Leave it unset only for a throwaway local test:
+#   the mutating endpoints (/api/sync, /api/repair, /api/replay) are
+#   otherwise public. /health stays unauthenticated for health checks.
+services:
+  - type: web
+    name: buckshots-signal-v2
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: DASHBOARD_USER
+        value: admin
+      - key: DASHBOARD_PASSWORD
+        sync: false

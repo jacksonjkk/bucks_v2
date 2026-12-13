@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#080b10">
+  <meta name="description" content="Buckshots SMC shadow signals for Deriv forex charts.">
+  <link rel="manifest" href="/static/manifest.webmanifest">
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css?v=performance-1">
+  <link rel="stylesheet" href="/static/performance.css?v=1">
+  <title>Buckshots SMC · Shadow signals</title>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">B</div>
+        <div class="brand-copy">
+          <h1>Buckshots SMC</h1>
+          <p>Deriv live shadow signals</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <span class="mode-pill"><span class="live-dot"></span> Live Deriv · Shadow</span>
+        <label class="symbol-wrap">
+          <span>Pair</span>
+          <select id="symbolSelect" aria-label="Select pair"></select>
+        </label>
+        <button class="btn" id="pairsBtn" type="button">
+          <span class="btn-icon" aria-hidden="true">▦</span>
+          <span class="btn-label">Pairs</span>
+        </button>
+        <button class="btn btn-primary" id="refreshBtn" type="button">
+          <span class="btn-icon" aria-hidden="true">↻</span>
+          <span class="btn-label">Run replay</span>
+        </button>
+      </div>
+    </header>
+
+    <nav class="admin-nav" aria-label="Admin pages"><a href="/" aria-current="page">Signals &amp; chart</a><a href="/performance">Pair performance</a></nav>
+    <main>
+      <section class="hero-grid" aria-label="Engine overview">
+        <article class="card engine-card">
+          <div class="card-head">
+            <span>Engine context</span>
+            <span class="muted" id="lastRun">Not run yet</span>
+          </div>
+
+          <div class="context-grid">
+            <div class="context-tile">
+              <span class="eyebrow">D1 bias</span>
+              <div class="bias-value flat" id="biasValue">—</div>
+              <span class="context-note" id="biasNote">Run a replay to load context</span>
+            </div>
+            <div class="context-tile">
+              <span class="eyebrow">State machine</span>
+              <div class="stage-value" id="stageValue">—</div>
+              <span class="context-note" id="stageNote">Closed candles only</span>
+            </div>
+          </div>
+
+          <div class="data-strip" id="dataGrid"></div>
+          <p class="engine-note" id="engineNote">No replay has been run for this pair yet.</p>
+        </article>
+
+        <article class="card stats-card">
+          <div class="card-head">
+            <span>Performance</span>
+            <span class="tag-soft">Shadow book</span>
+          </div>
+          <div class="stats-grid" id="statsGrid"></div>
+          <p class="stat-note">Simulated fills · no costs · UTC timestamps</p>
+        </article>
+      </section>
+
+      <section class="card chart-card" aria-labelledby="chartTitle">
+        <div class="section-head">
+          <div>
+            <div class="section-title-row">
+              <h2 id="chartTitle">Buckshots SMC · Chart</h2>
+              <span class="signal-count" id="chartMeta">M15 · 800 bars</span>
+            </div>
+            <p id="chartSubtitle">Candles, D1 bias and signal plans from the live Deriv feed.</p>
+          </div>
+          <div class="chart-controls">
+            <div class="filters" id="chartTimeframe" role="tablist" aria-label="Chart timeframe">
+              <button class="filter is-active" data-tf="M15" type="button" role="tab" aria-selected="true">M15</button>
+              <button class="filter" data-tf="H1" type="button" role="tab" aria-selected="false">H1</button>
+              <button class="filter" data-tf="D1" type="button" role="tab" aria-selected="false">D1</button>
+            </div>
+            <button class="btn btn-ghost" id="chartBack" type="button">← Back</button>
+            <button class="btn btn-ghost" id="chartForward" type="button">Forward →</button>
+            <button class="btn btn-ghost" id="chartLive" type="button">Latest</button>
+          </div>
+        </div>
+
+        <div class="indicator-controls" id="indicatorControls" aria-label="Indicator layers">
+          <label><input type="checkbox" data-layer="zones" checked> D1 / M15 zones</label>
+          <label><input type="checkbox" data-layer="structure" checked> BOS / CHoCH</label>
+          <label><input type="checkbox" data-layer="liquidity" checked> Daily / weekly levels</label>
+          <label><input type="checkbox" data-layer="signals" checked> Trades + TP/SL boxes</label>
+          <label><input type="checkbox" data-layer="positions" checked> CHoCH 1:2 positions</label>
+          <label><input type="checkbox" data-layer="events" checked> Sweeps / confirmations</label>
+          <label><input type="checkbox" data-layer="dashboard" checked> Dashboard</label>
+          <label><input type="checkbox" data-layer="weekly" checked> Weekly results</label>
+          <label><input type="checkbox" data-layer="ema" checked> D1 EMA 200</label>
+          <label><input type="checkbox" data-layer="extraEma"> Extra EMA 20/50</label>
+          <label><input type="checkbox" data-layer="fallback"> Fallback zones</label>
+          <label>Labels <select id="indicatorLabelMode"><option>Minimal</option><option selected>Smart</option><option>Full</option></select></label>
+        </div>
+        <p class="indicator-note">CHoCH 1:2 boxes are visual positions on eligible structure reversals, using the original session and counter-trend shift gates; they are separate from strategy trades and their win rate. Dashed zones show the latest valid D1/M15 zones; solid areas show selected setup history.</p>
+        <div id="chart" class="chart-shell"></div>
+        <div class="chart-legend" id="chartLegend"></div>
+        <details class="indicator-diagnostics" id="indicatorDiagnostics" hidden>
+          <summary>Full indicator diagnostics</summary>
+          <dl id="indicatorDiagnosticRows"></dl>
+        </details>
+
+        <div class="chart-grid">
+          <div class="chart-stat">
+            <span>D1 bias</span>
+            <strong id="chartBias">—</strong>
+          </div>
+          <div class="chart-stat">
+            <span>Equity</span>
+            <strong id="chartEquity">—</strong>
+          </div>
+          <div class="chart-stat">
+            <span>Max drawdown</span>
+            <strong id="chartDrawdown">—</strong>
+          </div>
+          <div class="chart-stat">
+            <span>POIs</span>
+            <strong id="chartPois">—</strong>
+          </div>
+        </div>
+      </section>
+
+      <section class="card signals-card" aria-labelledby="signalsTitle">
+        <div class="section-head">
+          <div>
+            <div class="section-title-row">
+              <h2 id="signalsTitle">Signals</h2>
+              <span class="signal-count" id="signalCount">0</span>
+            </div>
+            <p id="signalsSubtitle">Entry, stop loss and take profit from the ported engine.</p>
+          </div>
+          <div class="filters" id="filters" role="tablist" aria-label="Filter signals">
+            <button class="filter is-active" data-filter="ALL" type="button" role="tab" aria-selected="true">All</button>
+            <button class="filter" data-filter="OPEN" type="button" role="tab" aria-selected="false">Open</button>
+            <button class="filter" data-filter="TP" type="button" role="tab" aria-selected="false">TP</button>
+            <button class="filter" data-filter="SL" type="button" role="tab" aria-selected="false">SL</button>
+          </div>
+        </div>
+        <div id="signalsList" class="signals-list" aria-live="polite"></div>
+      </section>
+
+      <footer class="footer">
+        <span><span class="status-led"></span> Live Deriv · Shadow</span>
+        <span>Deriv public market data</span>
+        <span>No orders are placed</span>
+      </footer>
+    </main>
+  </div>
+
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="drawer" id="drawer" hidden aria-label="Signal details" aria-modal="true" role="dialog">
+    <div class="drawer-head">
+      <span>Signal details</span>
+      <button class="icon-btn" id="drawerClose" type="button" aria-label="Close details">×</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <div class="drawer-backdrop" id="pairBackdrop" hidden></div>
+  <aside class="drawer pair-drawer" id="pairDrawer" hidden aria-label="Manage pairs" aria-modal="true" role="dialog">
+    <div class="drawer-head">
+      <span>Forex pairs</span>
+      <button class="icon-btn" id="pairClose" type="button" aria-label="Close pair list">×</button>
+    </div>
+    <div class="drawer-body pair-drawer-body">
+      <div class="pair-toolbar">
+        <p>Select any of the 25 Deriv forex pairs. New pairs are downloaded, seeded and replayed on sync.</p>
+        <div class="pair-toolbar__actions">
+          <button class="btn btn-ghost" id="selectAllPairs" type="button">All</button>
+          <button class="btn btn-ghost" id="clearPairs" type="button">Clear</button>
+          <button class="btn btn-primary" id="syncPairsBtn" type="button">
+            <span class="btn-icon" aria-hidden="true">↓</span>
+            <span class="btn-label">Sync selected</span>
+          </button>
+        </div>
+      </div>
+      <div class="pair-list" id="pairList"></div>
+      <div class="sync-summary" id="syncSummary"></div>
+    </div>
+  </aside>
+
+  <nav class="pair-bottom-nav" aria-label="Primary">
+    <button id="signalsNav" type="button" class="is-active">Signals</button>
+    <button id="pairsNav" type="button">Pairs</button>
+  </nav>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+
+  <script src="/static/lightweight-charts.standalone.production.js"></script>
+  <script src="/static/indicator.js?v=smc-overlays-6"></script>
+  <script src="/static/app.js?v=smc-overlays-8"></script>
+</body>
+</html>

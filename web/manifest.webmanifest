@@ -1,0 +1,19 @@
+{
+  "name": "Buckshots SMC Shadow Signals",
+  "short_name": "Buckshots",
+  "description": "Shadow signals for the Buckshots SMC v6.4 strategy on Deriv forex charts.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#080b10",
+  "theme_color": "#080b10",
+  "icons": [
+    {
+      "src": "/static/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

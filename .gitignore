@@ -1,0 +1,52 @@
+# SQLite
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Secrets / env
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+deriv.txt
+.aws/
+.codex/
+.agents/
+ee.txt
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.venv/
+venv/
+*.egg-info/
+
+# Logs
+*.log
+nohup.out
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated reports and Android distributions
+reports/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Local audit backups
+*.db.backup-*
+*.zip

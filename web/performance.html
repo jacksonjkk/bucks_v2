@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b10">
+  <title>Pair Performance · Buckshots Admin</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css?v=performance-1">
+  <link rel="stylesheet" href="/static/performance.css?v=1">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand"><div class="brand-mark" aria-hidden="true">B</div><div class="brand-copy"><h1>Buckshots SMC</h1><p>Admin · Performance</p></div></div>
+      <div class="topbar-actions"><span class="muted" id="performanceUpdated" aria-live="polite">Not loaded</span><button class="btn btn-primary" id="performanceRefresh" type="button">↻ Refresh</button></div>
+    </header>
+    <nav class="admin-nav" aria-label="Admin pages">
+      <a href="/">Signals &amp; chart</a><a href="/performance" aria-current="page">Pair performance</a>
+    </nav>
+    <main class="performance-main">
+      <div class="performance-heading"><span class="eyebrow">PAIR ANALYTICS</span><h2>How your pairs are performing</h2><p>TP and SL hits, realized returns, and the trades behind each result.</p></div>
+      <form class="card performance-filters" id="performanceFilters">
+        <label>Period<select id="performancePeriod"><option value="all">All stored history</option><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">Last 7 days</option><option value="month">Last 30 days</option><option value="custom">Custom dates</option></select></label>
+        <label>Entry date from · UTC<input type="date" id="performanceStart"></label>
+        <label>Entry date to · UTC<input type="date" id="performanceEnd"></label>
+        <button class="btn" type="submit">Apply dates</button>
+      </form>
+      <p class="performance-range" id="performanceRange">All stored history · entries dated in UTC</p>
+      <div class="performance-error" id="performanceError" role="alert" hidden></div>
+      <section class="performance-summary" id="performanceSummary" aria-label="Selected period totals"><div class="card">Loading performance…</div></section>
+      <section class="card performance-book" aria-labelledby="pairResultsTitle">
+        <div class="section-head">
+          <div><h2 id="pairResultsTitle">Results by pair</h2><p id="performanceCount">Loading pairs…</p></div>
+          <div class="performance-tools">
+            <label class="performance-search"><span class="sr-only">Search pairs</span><input type="search" id="performanceSearch" placeholder="Search pairs, e.g. EUR/USD"></label>
+            <label class="performance-check"><input type="checkbox" id="performanceUnsynced"> Include unsynced</label>
+            <button class="btn btn-ghost" id="performanceExport" type="button" disabled>Export CSV</button>
+          </div>
+        </div>
+        <div class="performance-table-wrap" role="region" aria-label="Pair results; scroll horizontally for more columns" tabindex="0">
+          <table class="performance-table">
+            <thead><tr>
+              <th scope="col" data-sort="pair"><button type="button">Pair</button></th>
+              <th scope="col" data-sort="tp"><button type="button">TP hits</button></th>
+              <th scope="col" data-sort="sl"><button type="button">SL hits</button></th>
+              <th scope="col" data-sort="other_closed"><button type="button">Other closed</button></th>
+              <th scope="col" data-sort="open"><button type="button">Active</button></th>
+              <th scope="col" data-sort="win_rate"><button type="button">Win rate</button></th>
+              <th scope="col" data-sort="raw_r"><button type="button">Raw R</button></th>
+              <th scope="col" data-sort="max_drawdown_r"><button type="button">Max DD · R</button></th>
+              <th scope="col">Outcomes</th>
+            </tr></thead>
+            <tbody id="performanceRows"><tr><td colspan="9">Loading…</td></tr></tbody>
+          </table>
+        </div>
+        <div class="performance-notes">
+          <p>Dates select when signals <strong>opened</strong>; outcomes show their latest stored state. Summary totals cover all tracked pairs; search filters the table and CSV.</p>
+          <p><strong>Win rate:</strong> positive-R trades ÷ positive/negative-R trades. Break-even (±0.05R) and missing results are excluded. A stop hit after partial profit can still be a winning trade.</p>
+          <p><strong>Other closed:</strong> time exits, safe exits and break-even. Raw R and drawdown use realized strategy results before trading costs; they are not account-percentage returns. Results cover the stored replay window.</p>
+          <p id="performanceMissing" hidden></p>
+        </div>
+      </section>
+      <section class="card performance-book" id="performanceDetails" aria-labelledby="performanceDetailTitle" hidden>
+        <div class="section-head"><div><h2 id="performanceDetailTitle" tabindex="-1">Pair trades</h2><p id="performanceDetailMeta"></p></div><button class="btn btn-ghost" id="performanceDetailClose" type="button">Close details</button></div>
+        <div class="performance-detail-metrics" id="performanceDetailMetrics"></div>
+        <p class="performance-error" id="performanceDetailError" role="alert" hidden></p>
+        <div class="performance-table-wrap" tabindex="0" role="region" aria-label="Individual trades">
+          <table class="performance-table"><thead><tr><th>Opened · UTC</th><th>Side / setup</th><th>Entry</th><th>TP</th><th>SL</th><th>Outcome</th><th>Closed · UTC</th><th>Raw R</th></tr></thead><tbody id="performanceTradeRows"></tbody></table>
+        </div>
+        <div class="performance-pagination"><button class="btn btn-ghost" id="performancePrevious" type="button">← Previous</button><span id="performanceTradeCount" aria-live="polite"></span><button class="btn btn-ghost" id="performanceNext" type="button">Next →</button></div>
+      </section>
+    </main>
+  </div>
+  <script src="/static/performance.js?v=1"></script>
+</body>
+</html>

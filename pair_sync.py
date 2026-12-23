@@ -2,7 +2,7 @@
 
 This module is used by the web app's ``POST /api/sync`` endpoint. It fetches
 the M15, H1 and D1 series for each requested pair, downloads older Yahoo daily
-bars to warm up the 200-period D1 EMA, and then runs the shadow engine.
+bars to warm up the 200-period D1 EMA, and then runs the signal engine.
 """
 
 from __future__ import annotations
@@ -36,16 +36,22 @@ def sync_pairs(
 
     # Fetch with one persistent public WebSocket connection.
     async def _fetch_all() -> dict[str, dict[str, Any]]:
-        async with DerivClient() as client:
-            output: dict[str, dict[str, Any]] = {}
-            for symbol in symbols:
-                output[symbol] = {}
-                for timeframe, count in COUNTS.items():
-                    try:
-                        output[symbol][timeframe] = await client.candles(symbol, timeframe, count)
-                    except Exception as exc:  # noqa: BLE001 - record and continue
-                        output[symbol][timeframe] = {"_error": str(exc)}
-            return output
+        try:
+            async with DerivClient() as client:
+                output: dict[str, dict[str, Any]] = {}
+                for symbol in symbols:
+                    output[symbol] = {}
+                    for timeframe, count in COUNTS.items():
+                        try:
+                            output[symbol][timeframe] = await client.candles(symbol, timeframe, count)
+                        except Exception as exc:  # noqa: BLE001 - record and continue
+                            output[symbol][timeframe] = {"_error": str(exc)}
+                return output
+        except Exception as exc:  # noqa: BLE001 - connect failed: record per pair, do not abort
+            return {
+                symbol: {timeframe: {"_error": str(exc)} for timeframe in COUNTS}
+                for symbol in symbols
+            }
 
     fetched = asyncio.run(_fetch_all())
     results: list[dict[str, Any]] = []

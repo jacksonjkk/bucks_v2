@@ -485,12 +485,12 @@ function renderStatus() {
   if (!status || !status.symbols || !status.symbols.length) {
     $("engineNote").textContent = "No candles stored yet. Run the history fetcher, then replay.";
   } else if (!lastRun) {
-    $("engineNote").textContent = "Candles are loaded. Run a replay to create the first shadow signals.";
+    $("engineNote").textContent = "Candles are loaded. Signals are generated automatically after each sync.";
   } else {
     const seed = lastRun.d1_seed_bars ? ` · ${lastRun.d1_seed_bars} D1 seed` : "";
     $("engineNote").textContent =
       `${lastRun.m15_bars || 0} M15 · ${lastRun.h1_bars || 0} H1 · ${lastRun.d1_bars || 0} D1${seed}` +
-      ` · ${lastRun.engine_version || "shadow"}`;
+      ` · ${lastRun.engine_version || "signals"}`;
   }
 }
 
@@ -588,9 +588,9 @@ function emptyState(filtered = false) {
     <div class="empty-state">
       <div class="empty-icon" aria-hidden="true">◎</div>
       <div>
-        <h3>${filtered ? "No signals match this filter" : "No shadow signals yet"}</h3>
-        <p>${filtered ? "Try the All filter to see every stored signal." : "Run a replay on closed Deriv candles to create the first signal history for this pair."}</p>
-        <button class="btn btn-primary" type="button" data-action="run">Run replay</button>
+        <h3>${filtered ? "No signals match this filter" : "No signals yet"}</h3>
+        <p>${filtered ? "Try the All filter to see every stored signal." : "Sync a pair to fetch Deriv candles and generate the first signals for it."}</p>
+        <button class="btn btn-primary" type="button" data-action="sync">Sync now</button>
       </div>
     </div>
   `;
@@ -673,7 +673,7 @@ function openSignal(id) {
       <div class="detail-cell"><span>Timeframe</span><b>${escapeHtml(signal.timeframe || "M15")} · UTC</b></div>
     </div>
 
-    <p class="detail-note">Live shadow simulation. This price plan was generated from the latest closed Deriv candles and no order was placed. Spread, commission and slippage are not included.</p>
+    <p class="detail-note">Live signal generated from the latest closed Deriv candles. This service does not execute trades. Spread, commission and slippage are not included.</p>
   `;
 
   $("drawerBackdrop").hidden = false;
@@ -686,14 +686,6 @@ function closeDrawer() {
   $("drawer").hidden = true;
   $("drawerBackdrop").hidden = true;
   document.body.classList.remove("drawer-open");
-}
-
-function setBusy(busy) {
-  state.busy = busy;
-  const button = $("refreshBtn");
-  button.classList.toggle("is-busy", busy);
-  button.disabled = busy;
-  button.querySelector(".btn-label").textContent = busy ? "Replaying…" : "Run replay";
 }
 
 async function loadAll({ initial = false, silent = false } = {}) {
@@ -750,34 +742,6 @@ async function loadSignals() {
     renderSignals();
   } catch (error) {
     toast(error.message, true);
-  }
-}
-
-async function runReplay() {
-  if (state.busy) return;
-  if (!state.symbol) {
-    toast("No candles are stored yet. Use Pairs to sync pair data.", true);
-    return;
-  }
-
-  setBusy(true);
-  try {
-    const payload = await api("/api/replay", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ symbol: state.symbol }),
-    });
-    const run = payload.runs && payload.runs[0];
-    if (run) {
-      toast(`${run.pair} replayed · ${run.signals} signals · ${run.trades} trades · ${fmtR(run.total_sized_r)}`);
-    } else {
-      toast("Replay finished.");
-    }
-    await loadAll({ silent: true });
-  } catch (error) {
-    toast(error.message, true);
-  } finally {
-    setBusy(false);
   }
 }
 
@@ -841,7 +805,6 @@ function bindEvents() {
     indicatorLayers[layer] = event.target.checked;
     if (state.chart) renderOverlays(state.chart, chartCandles(state.chart.candles));
   });
-  $("refreshBtn").addEventListener("click", runReplay);
   $("pairsBtn").addEventListener("click", openPairs);
   $("pairsNav").addEventListener("click", openPairs);
   $("signalsNav").addEventListener("click", () => {
@@ -896,8 +859,8 @@ function bindEvents() {
   });
 
   $("signalsList").addEventListener("click", (event) => {
-    if (event.target.closest('[data-action="run"]')) {
-      runReplay();
+    if (event.target.closest('[data-action="sync"]')) {
+      syncPairs();
       return;
     }
     const row = event.target.closest(".signal-row");

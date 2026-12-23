@@ -1460,8 +1460,7 @@ button {
     width: 100%;
   }
 
-  #pairsBtn,
-  #refreshBtn {
+  #pairsBtn {
     flex: 1;
   }
 

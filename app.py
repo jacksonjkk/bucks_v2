@@ -1,4 +1,4 @@
-"""FastAPI web app for the Buckshots SMC shadow service.
+"""FastAPI web app for the Buckshots SMC signal service.
 
 Run locally:
     uvicorn app:app --reload --port 8000
@@ -6,9 +6,11 @@ Run locally:
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import os
 import secrets
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Iterator
 
@@ -28,7 +30,7 @@ from store import connect, get_meta, get_signal, list_signals
 from symbols import PAIRS, pair_name
 
 WEB_DIR = Path(__file__).with_name("web")
-ENGINE_VERSION = "buckshots-smc-v6.4-shadow"
+ENGINE_VERSION = "buckshots-smc-v6.4"
 
 
 def db_path() -> str | Path:
@@ -43,11 +45,57 @@ def get_conn() -> Iterator[object]:
         conn.close()
 
 
+def _auto_refresh_seconds() -> int:
+    try:
+        return max(0, int(os.environ.get("AUTO_REFRESH_SECONDS", "0")))
+    except ValueError:
+        return 0
+
+
+def _auto_sync_once() -> list[str]:
+    """Fetch the latest Deriv candles for watched pairs and replay the engine."""
+
+    from live_worker import watched_symbols
+    from pair_sync import sync_pairs
+
+    conn = connect(db_path())
+    try:
+        results = sync_pairs(conn, watched_symbols(conn))
+        return [f"{item.get('pair')}: {item.get('status')}" for item in results]
+    finally:
+        conn.close()
+
+
+async def _auto_refresh_loop(interval: int) -> None:
+    while True:
+        try:
+            summary = await asyncio.to_thread(_auto_sync_once)
+            print(f"Auto-refresh: {'; '.join(summary)}", flush=True)
+        except Exception as exc:  # keep serving; the next cycle retries
+            print(f"Auto-refresh failed: {exc}", flush=True)
+        await asyncio.sleep(interval)
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    interval = _auto_refresh_seconds()
+    task = asyncio.create_task(_auto_refresh_loop(interval)) if interval else None
+    if task is not None:
+        print(f"Auto-refresh every {interval}s (Deriv sync + signal replay)", flush=True)
+    try:
+        yield
+    finally:
+        if task is not None:
+            task.cancel()
+
+
 app = FastAPI(
-    title="Buckshots SMC Shadow Signals",
+    lifespan=lifespan,
+    title="Buckshots SMC Signals",
     description=(
-        "Deriv forex live shadow signals. Entry, stop-loss and take-profit are "
-        "simulated from the latest closed Deriv candles. No orders are placed."
+        "Deriv forex live signals. Entry, stop-loss and take-profit are "
+        "generated from the latest closed Deriv candles. Signals only: "
+        "this service does not execute trades."
     ),
     version=ENGINE_VERSION,
 )
@@ -297,4 +345,4 @@ def live_status(conn=Depends(get_conn)) -> dict:
 
 @app.get("/health")
 def health() -> dict:
-    return {"ok": True, "mode": "shadow", "engine_version": ENGINE_VERSION}
+    return {"ok": True, "mode": "signals", "engine_version": ENGINE_VERSION}

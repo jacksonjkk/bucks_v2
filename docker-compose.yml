@@ -5,6 +5,7 @@ services:
     working_dir: /app
     environment:
       PYTHONUNBUFFERED: "1"
+      FORWARD_ONLY_SIGNALS: "1"
       SIGNALS_DB: /data/signals.db
     ports:
       - "8001:8001"
@@ -19,6 +20,7 @@ services:
     working_dir: /app
     environment:
       PYTHONUNBUFFERED: "1"
+      FORWARD_ONLY_SIGNALS: "1"
     volumes:
       - signals_data:/data
     command: ["python", "live_worker.py", "--db", "/data/signals.db", "--interval", "60"]

@@ -1,6 +1,6 @@
 """Live signal application for Buckshots SMC v6.4.
 
-Polls Deriv for closed candles, runs the shadow engine, and delivers NEW
+Polls Deriv for closed candles, runs the signal engine, and delivers NEW
 pending-order signals BEFORE price reaches the entry level.
 
 Signal types emitted:
@@ -9,7 +9,7 @@ Signal types emitted:
   - BUY LIMIT  (entry below current price, for pullback/zone long)
   - SELL LIMIT (entry above current price, for pullback/zone short)
 
-Shadow-only: no orders are placed. Add TELEGRAM_BOT_TOKEN and
+Signals only: no orders are placed. Add TELEGRAM_BOT_TOKEN and
 TELEGRAM_CHAT_ID to your environment/.env to get Telegram alerts.
 """
 
@@ -345,7 +345,7 @@ def main() -> None:
         f"(poll every {POLL_INTERVAL}s)",
         flush=True,
     )
-    print("Shadow-only mode. No orders placed.", flush=True)
+    print("Signal-only mode. No orders placed.", flush=True)
     print("Emits pending orders (Buy Stop / Sell Limit) before price reaches entry.", flush=True)
 
     run_loop(args.symbols, args.db, once=args.once)

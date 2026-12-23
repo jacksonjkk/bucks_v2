@@ -40,7 +40,10 @@ class DerivClient:
         self._ids = itertools.count(1)
 
     async def __aenter__(self) -> "DerivClient":
-        self._ws = await websockets.connect(self.url, open_timeout=self.timeout)
+        try:
+            self._ws = await websockets.connect(self.url, open_timeout=self.timeout)
+        except Exception as exc:  # DNS, TCP, TLS or handshake failures
+            raise DerivError(f"Cannot connect to Deriv ({self.url}): {exc}") from exc
         return self
 
     async def __aexit__(self, *exc: object) -> None:

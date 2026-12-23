@@ -1,7 +1,7 @@
-"""Live shadow worker.
+"""Live signal worker.
 
 This process polls Deriv for the latest closed candles, stores them in SQLite,
-and replays the engine. It is still shadow-only: it does not send alerts or
+and replays the engine. It is signal-only: it does not send alerts or
 place orders.
 
 One refresh:
@@ -85,7 +85,7 @@ def refresh_pairs(conn, symbols: list[str]) -> list[dict[str, Any]]:  # noqa: AN
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Refresh Deriv candles and replay the shadow engine.")
+    parser = argparse.ArgumentParser(description="Refresh Deriv candles and replay the signal engine.")
     parser.add_argument("--db", default=str(DB_PATH))
     parser.add_argument("--symbols", nargs="*", default=None, help="Deriv symbols. Omit to use stored/watchlisted pairs.")
     parser.add_argument("--interval", type=int, default=60, help="Polling interval in seconds.")
@@ -98,7 +98,7 @@ def main() -> None:
         print("No pairs to refresh. Sync at least one pair first.")
         return
 
-    print(f"Live shadow worker watching: {', '.join(pair_name(s) for s in symbols)}")
+    print(f"Live signal worker watching: {', '.join(pair_name(s) for s in symbols)}")
     try:
         while True:
             try:

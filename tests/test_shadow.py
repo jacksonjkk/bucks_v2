@@ -59,6 +59,14 @@ def _pending_engine(direction: int = LONG) -> ShadowEngine:
 
 def _manage_engine(direction: int = LONG) -> ShadowEngine:
     engine = _pending_engine(direction)
+    # These tests exercise the partial-profit path (banked 0.5R at +1R,
+    # then remaining 50% toward the 3R TP = 2.0R total). Pin the config
+    # the tests were written against instead of relying on defaults.
+    engine.cfg = EngineConfig(
+        sess_mode="Off (trade anytime)",
+        partial_pct=50.0,
+        partial_r=1.0,
+    )
     engine.stage = IN_TRADE
     engine.fill_bar = 0
     engine.t_instant = False

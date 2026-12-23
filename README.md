@@ -1,4 +1,4 @@
-# Buckshots SMC v6.4 - Deriv shadow service
+# Buckshots SMC v6.4 - Deriv signal service
 
 For the complete EC2, Docker, DuckDNS, HTTPS and Android connection walkthrough,
 see [the AWS deployment guide](docs/AWS_DEPLOYMENT_GUIDE.md) or download
@@ -12,7 +12,7 @@ exact TradingView symbol shown by your broker before comparing results. The
 Python engine pulls the same provider's public candles through Deriv's WebSocket
 API.
 
-Current status: the full setup state machine runs in **shadow mode**, and a
+Current status: the full setup state machine runs as a **signal service**, and a
 responsive web dashboard is available at the project root. It finds setups,
 simulates entries/exits, and displays the signal history. It does **not** send
 alerts or place orders yet.
@@ -27,7 +27,7 @@ compromised:
 3. Create a new one.
 4. Put the new token in `.env` only - never in chat, source code, or git.
 
-The current data and shadow engine do **not** use a token. Public market data
+The current data and signal engine do **not** use a token. Public market data
 works without authentication. A token is only needed later for account or
 trading calls.
 
@@ -64,7 +64,7 @@ python backfill_d1_seed.py --symbol frxEURUSD --years 12
 liquidity and structure always use the real Deriv `D1` bars, which override the
 seed on overlapping timestamps.
 
-## Run the shadow engine
+## Run the signal engine
 
 ```bash
 python shadow_run.py --symbol frxEURUSD
@@ -128,7 +128,7 @@ until you choose them:
 3. Tap **Sync selected**.
 
 For each pair, the backend downloads M15 / H1 / D1 candles, adds older Yahoo
-daily bars to warm up the D1 200 EMA, and runs the shadow engine. Use
+daily bars to warm up the D1 200 EMA, and runs the signal engine. Use
 **All** to select every supported pair.
 
 EUR/USD, GBP/USD and USD/JPY are already synced in `signals.db`. The remaining
@@ -301,7 +301,7 @@ node tests/test_chart_render.js
 3. Add a bar-close scheduler so the engine runs once per closed M15 candle and
    appends new signals without a full manual replay.
 4. Add authentication, duplicate-signal protection and alert delivery.
-5. Add Telegram delivery in shadow mode.
+5. Add Telegram delivery in signal mode.
 6. Decide whether the product should stay web-first or get a native mobile
    wrapper.
 7. Deploy privately first, then run demo execution before any live size.

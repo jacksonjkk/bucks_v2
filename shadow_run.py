@@ -1,4 +1,4 @@
-"""Replay the ported engine over stored candles in shadow mode.
+"""Replay the ported engine over stored candles.
 
 This never sends alerts or places orders. It prints the setup / entry / exit
 events the engine would have produced, plus stage and rejection statistics.
@@ -47,7 +47,7 @@ def _event_line(event) -> str:  # noqa: ANN001 - simple display helper
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Shadow-run the Buckshots SMC engine on stored candles.")
+    parser = argparse.ArgumentParser(description="Replay the Buckshots SMC engine on stored candles.")
     parser.add_argument("--db", default=str(DB_PATH))
     parser.add_argument("--symbol", default="frxEURUSD")
     parser.add_argument("--m15-limit", type=int, default=None)

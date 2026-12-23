@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
@@ -88,7 +89,7 @@ class WebAppTests(unittest.TestCase):
     def test_health(self) -> None:
         response = self.client.get("/health")
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json()["mode"], "shadow")
+        self.assertEqual(response.json()["mode"], "signals")
 
     def test_index_and_static_assets(self) -> None:
         response = self.client.get("/")
@@ -101,7 +102,7 @@ class WebAppTests(unittest.TestCase):
         response = self.client.get("/api/status")
         self.assertEqual(response.status_code, 200)
         payload = response.json()
-        self.assertEqual(payload["mode"], "shadow")
+        self.assertEqual(payload["mode"], "signals")
         self.assertEqual(payload["symbols"][0]["symbol"], SYMBOL)
         self.assertEqual(payload["stats"]["total"], 1)
 
@@ -153,6 +154,18 @@ class WebAppTests(unittest.TestCase):
         catalog = response.json()["supported"]
         self.assertEqual(len(catalog), 25)
         self.assertTrue(any(item["symbol"] == SYMBOL and item["synced"] for item in catalog))
+
+
+class AutoRefreshSettingsTests(unittest.TestCase):
+    def test_interval_parsing(self) -> None:
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(web_app._auto_refresh_seconds(), 0)
+        with patch.dict(os.environ, {"AUTO_REFRESH_SECONDS": "300"}):
+            self.assertEqual(web_app._auto_refresh_seconds(), 300)
+        with patch.dict(os.environ, {"AUTO_REFRESH_SECONDS": "bogus"}):
+            self.assertEqual(web_app._auto_refresh_seconds(), 0)
+        with patch.dict(os.environ, {"AUTO_REFRESH_SECONDS": "-5"}):
+            self.assertEqual(web_app._auto_refresh_seconds(), 0)
 
 
 if __name__ == "__main__":

@@ -17,7 +17,7 @@ public final class SignalRepository {
     public static final class Feed {
         public final List<Signal> signals = new ArrayList<>();
         public final Map<String, Long> candles = new LinkedHashMap<>();
-        public String mode = "shadow";
+        public String mode = "signals";
         public long fetchedAt;
     }
     public static String normalizeUrl(String input, boolean allowHttp) {
@@ -39,7 +39,7 @@ public final class SignalRepository {
         JSONObject status = get(base + "/api/status");
         JSONObject payload = get(base + "/api/signals?limit=200");
         Feed feed = new Feed();
-        feed.mode = status.optString("mode", "shadow");
+        feed.mode = status.optString("mode", "signals");
         JSONArray pairs = status.optJSONArray("symbols");
         if (pairs != null) for (int i = 0; i < pairs.length(); i++) {
             JSONObject pair = pairs.getJSONObject(i);

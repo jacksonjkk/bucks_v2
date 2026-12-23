@@ -1,13 +1,14 @@
 """Application services shared by the CLI and the web UI.
 
-The service is deliberately shadow-only: it replays closed candles, maps entry
+The service is a signal provider only: it replays closed candles, maps entry
 and exit events into signal rows, and stores the result. It never sends alerts
-or places trades.
+or executes trades.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Iterable
@@ -25,7 +26,7 @@ from store import (
 )
 from symbols import pair_name
 
-ENGINE_VERSION = "buckshots-strict-v1-shadow"
+ENGINE_VERSION = "buckshots-strict-v1"
 DEFAULT_SYMBOL = "frxEURUSD"
 DEFAULT_TIMEFRAME = "M15"
 
@@ -38,6 +39,55 @@ def utc_iso(epoch: int | float | None) -> str | None:
 
 def now_iso() -> str:
     return datetime.now(tz=timezone.utc).isoformat()
+
+
+FORWARD_ONLY_META_KEY = "forward_only_started_at_epoch"
+
+
+def _forward_only_enabled() -> bool:
+    return os.environ.get("FORWARD_ONLY_SIGNALS", "1").strip().lower() not in (
+        "0",
+        "false",
+        "no",
+        "off",
+    )
+
+
+def _stored_forward_only_cutoff(conn: sqlite3.Connection) -> int | None:
+    """Read the persisted forward-only start epoch without initializing it."""
+
+    if not _forward_only_enabled():
+        return None
+    value = get_meta(conn, FORWARD_ONLY_META_KEY)
+    try:
+        return int(value) if value is not None else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _forward_only_cutoff(conn: sqlite3.Connection) -> int | None:
+    """Return the signal cutoff, initializing (and purging history) once.
+
+    The first signal run on a database stamps the current time: signals
+    opened before that moment are deleted, and every later replay only
+    stores signals opened at or after it. Candles are still stored and
+    replayed in full, so the engine state is warmed up; only the stored
+    signal rows are forward-only. Set FORWARD_ONLY_SIGNALS=0 to disable.
+    """
+
+    if not _forward_only_enabled():
+        return None
+    cutoff = _stored_forward_only_cutoff(conn)
+    if cutoff is not None:
+        return cutoff
+    cutoff = int(datetime.now(tz=timezone.utc).timestamp())
+    set_meta(conn, FORWARD_ONLY_META_KEY, cutoff)
+    with conn:
+        conn.execute(
+            "DELETE FROM signals WHERE opened_epoch IS NULL OR opened_epoch < ?",
+            (cutoff,),
+        )
+    return cutoff
 
 
 def _status_for_exit(reason: str, raw_r: float | None) -> str:
@@ -181,12 +231,13 @@ def list_symbols(conn: sqlite3.Connection) -> list[str]:
 def app_status(conn: sqlite3.Connection) -> dict[str, Any]:
     symbols = list_symbols(conn)
     return {
-        "mode": "shadow",
+        "mode": "signals",
         "engine_version": ENGINE_VERSION,
         "now": now_iso(),
         "default_symbol": DEFAULT_SYMBOL if DEFAULT_SYMBOL in symbols else (symbols[0] if symbols else None),
         "symbols": [data_status(conn, symbol) for symbol in symbols],
         "last_run": get_meta(conn, "last_run"),
+        "signals_from": utc_iso(_stored_forward_only_cutoff(conn)),
         "stats": signal_stats(conn),
     }
 
@@ -206,6 +257,13 @@ def run_shadow_for_symbol(
 
     result = ShadowEngine(config or EngineConfig()).run(m15, d1, h1)
     records = signals_from_events(symbol, result.events)
+    cutoff = _forward_only_cutoff(conn)
+    if cutoff is not None:
+        records = [
+            record
+            for record in records
+            if int(record.get("opened_epoch") or 0) >= cutoff
+        ]
     replace_symbol_signals(conn, symbol, records)
     from dataclasses import asdict
     import json
@@ -244,6 +302,7 @@ def run_shadow_for_symbol(
         "m15_first": utc_iso(m15[0].epoch),
         "m15_last": utc_iso(m15[-1].epoch),
         "signals": len(records),
+        "signals_from": utc_iso(cutoff),
         "rejections": result.rejections,
         "stage_bars": result.stage_bars,
     }
@@ -284,7 +343,7 @@ def seed_demo_if_empty(conn: sqlite3.Connection) -> dict[str, Any] | None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Replay stored candles and refresh the shadow signal mirror."
+        description="Replay stored candles and refresh the signal mirror."
     )
     parser.add_argument("--db", default=str(DB_PATH))
     parser.add_argument("--symbol", default=None, help="Deriv symbol. Omit to replay all stored symbols.")

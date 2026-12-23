@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+import os
 import sys
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app_service import pair_name, signals_from_events  # noqa: E402
+from app_service import _forward_only_cutoff, pair_name, signals_from_events  # noqa: E402
 from engine.shadow import SignalEvent  # noqa: E402
 from store import (  # noqa: E402
     connect,
@@ -76,7 +78,7 @@ class SignalMappingTests(unittest.TestCase):
         records = signals_from_events("frxEURUSD", events)
         self.assertEqual(len(records), 1)
         signal = records[0]
-        self.assertEqual(signal["id"], "buckshots-strict-v1-shadow:frxEURUSD:-1:1000")
+        self.assertEqual(signal["id"], "buckshots-strict-v1:frxEURUSD:-1:1000")
         self.assertEqual(signal["side"], "SELL")
         self.assertEqual(signal["status"], "TP")
         self.assertEqual(signal["opened_epoch"], 1_000)
@@ -180,6 +182,66 @@ class SignalStoreTests(unittest.TestCase):
         set_meta(self.conn, "last_run", {"symbol": "frxEURUSD", "trades": 3})
         self.assertEqual(get_meta(self.conn, "last_run")["trades"], 3)
         self.assertIsNone(get_meta(self.conn, "missing"))
+
+
+class ForwardOnlyTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.conn = connect(":memory:")
+
+    def tearDown(self) -> None:
+        self.conn.close()
+
+    def _record(self, record_id: str, opened_epoch: int) -> dict[str, object]:
+        return {
+            "id": record_id,
+            "symbol": "frxEURUSD",
+            "side": "BUY",
+            "setup": "CHoCH",
+            "model": "CHoCH",
+            "grade": "A",
+            "entry": 1.1,
+            "sl": 1.09,
+            "tp": 1.15,
+            "rr": 2.0,
+            "risk": 0.02,
+            "status": "TP",
+            "reason": "TP",
+            "opened_epoch": opened_epoch,
+            "opened_at": "2026-01-01T00:00:00+00:00",
+            "closed_epoch": opened_epoch + 1000,
+            "closed_at": "2026-01-01T00:16:40+00:00",
+            "exit_price": 1.15,
+            "raw_r": 2.5,
+            "sized_r": 1.875,
+            "counter_trend": 0,
+            "timeframe": "M15",
+            "created_at": "2026-01-01T00:17:00+00:00",
+            "updated_at": "2026-01-01T00:16:40+00:00",
+            "engine_version": "test",
+        }
+
+    def test_first_run_stamps_cutoff_and_purges_history(self) -> None:
+        replace_symbol_signals(
+            self.conn,
+            "frxEURUSD",
+            [self._record("past", 1000), self._record("future", 4102444800)],
+        )
+        cutoff = _forward_only_cutoff(self.conn)
+        self.assertIsNotNone(cutoff)
+        self.assertGreater(int(cutoff), 1_700_000_000)
+        self.assertEqual(
+            get_meta(self.conn, "forward_only_started_at_epoch"), cutoff
+        )
+        remaining = {row["id"] for row in list_signals(self.conn, "frxEURUSD")}
+        self.assertEqual(remaining, {"future"})
+        self.assertEqual(_forward_only_cutoff(self.conn), cutoff)
+
+    def test_disabled_never_purges_or_stamps(self) -> None:
+        replace_symbol_signals(self.conn, "frxEURUSD", [self._record("past", 1000)])
+        with patch.dict(os.environ, {"FORWARD_ONLY_SIGNALS": "0"}):
+            self.assertIsNone(_forward_only_cutoff(self.conn))
+        self.assertEqual(len(list_signals(self.conn, "frxEURUSD")), 1)
+        self.assertIsNone(get_meta(self.conn, "forward_only_started_at_epoch"))
 
 
 if __name__ == "__main__":

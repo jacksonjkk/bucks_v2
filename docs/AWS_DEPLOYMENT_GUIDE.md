@@ -276,14 +276,14 @@ What you confirmed:
 ```text
 app:    Up
 worker: Up (healthy)
-Live shadow worker watching: EUR/USD
+Live signal worker watching: EUR/USD
 EUR/USD: M15 731 bars, 1 signals, stage CHOCH
 ```
 
 The local health response was:
 
 ```json
-{"ok":true,"mode":"shadow","engine_version":"buckshots-smc-v6.4-shadow"}
+{"ok":true,"mode":"signals","engine_version":"buckshots-smc-v6.4"}
 ```
 
 The worker defaults to EUR/USD when the database/watchlist is empty. Its
@@ -456,7 +456,7 @@ www-authenticate: Basic realm="restricted"
 ```
 
 ```json
-{"ok":true,"mode":"shadow","engine_version":"buckshots-smc-v6.4-shadow"}
+{"ok":true,"mode":"signals","engine_version":"buckshots-smc-v6.4"}
 ```
 
 The **401 is expected** for an unauthenticated dashboard request. It confirms
@@ -499,7 +499,7 @@ sudo docker compose restart worker
 sudo docker compose logs --tail=30 worker
 ```
 
-Look for `Live shadow worker watching: ...` with the desired pairs. The worker
+Look for `Live signal worker watching: ...` with the desired pairs. The worker
 loads its watchlist at startup; changing it in the UI does not update an already
 running worker automatically in this version.
 
@@ -531,8 +531,8 @@ server to exit sample-data mode.
 
 The app polls signals while open and streams quotes separately. Background
 push notifications are not implemented in this version. The backend's health
-response still says `mode: shadow`; removing the word from the mobile UI did not
-change its bar-based fill/exit model or place real broker orders.
+response reports `mode: signals`; the service is a signal provider and does not
+place real broker orders.
 
 ## 16. Routine server commands
 

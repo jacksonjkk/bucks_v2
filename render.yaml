@@ -1,10 +1,11 @@
 # Render Blueprint for VERSION TESTING only.
 #
 # Creates a single Docker web service from this repository. Notes:
-# - No worker service: candles/signals refresh only when someone calls
-#   POST /api/sync (or the dashboard sync action). Add a Render background
-#   worker running `python live_worker.py --db <db> --interval 60` sharing
-#   the same database for continuous updates.
+# - No worker service: the web service itself auto-syncs Deriv candles and
+#   replays the signal engine every AUTO_REFRESH_SECONDS (300 below).
+#   Alternatively add a Render background worker running
+#   `python live_worker.py --db <db> --interval 60` sharing the same
+#   database, and set AUTO_REFRESH_SECONDS=0 to avoid double work.
 # - No persistent disk by default: SIGNALS_DB is unset, so SQLite lives in
 #   the container filesystem and resets on restart/redeploy. Attach a
 #   Render persistent disk and set SIGNALS_DB=<mount>/signals.db for a
@@ -24,6 +25,8 @@ services:
     dockerContext: .
     healthCheckPath: /health
     envVars:
+      - key: AUTO_REFRESH_SECONDS
+        value: "300"
       - key: DASHBOARD_USER
         value: admin
       - key: DASHBOARD_PASSWORD

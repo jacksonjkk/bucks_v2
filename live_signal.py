@@ -1,9 +1,9 @@
 """Live signal emitter for Buckshots SMC v6.4.
 
 Polls Deriv for the latest closed M15/H1/D1 candles, stores them, replays the
-shadow engine, and prints only signals generated on the most recent closed bar.
+signal engine, and prints only signals generated on the most recent closed bar.
 
-Shadow-only: no alerts, no orders, no user delivery yet. Use this to verify
+Signals only: no alerts, no orders, no user delivery yet. Use this to verify
 the engine emits live signals before adding Telegram, auth, or payments.
 """
 
@@ -110,7 +110,7 @@ def emit_live_signals(symbol: str, db_path: str = str(DB_PATH)) -> None:
         print(f"Latest M15 bar: {latest_bar.isoformat()}")
         print(f"M15 bars: {len(m15)}, H1 bars: {len(h1)}, D1 bars: {len(d1)}")
 
-        # 4. Run the shadow engine (full replay for context).
+        # 4. Run the signal engine (full replay for context).
         result = ShadowEngine(EngineConfig()).run(m15, d1, h1)
 
         # 5. Filter events to only the most recent closed M15 bar.
@@ -132,7 +132,7 @@ def emit_live_signals(symbol: str, db_path: str = str(DB_PATH)) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Emit live signals for the latest closed M15 bar (shadow only)."
+        description="Emit live signals for the latest closed M15 bar (signals only)."
     )
     parser.add_argument("--symbol", default="frxEURUSD", help="Deriv symbol")
     parser.add_argument("--db", default=str(DB_PATH), help="SQLite database path")

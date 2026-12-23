@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080b10">
-  <meta name="description" content="Buckshots SMC shadow signals for Deriv forex charts.">
+  <meta name="description" content="Buckshots SMC signals for Deriv forex charts.">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/styles.css?v=performance-1">
   <link rel="stylesheet" href="/static/performance.css?v=1">
-  <title>Buckshots SMC · Shadow signals</title>
+  <title>Buckshots SMC · Signals</title>
 </head>
 <body>
   <div class="ambient ambient-one"></div>
@@ -21,12 +21,12 @@
         <div class="brand-mark" aria-hidden="true">B</div>
         <div class="brand-copy">
           <h1>Buckshots SMC</h1>
-          <p>Deriv live shadow signals</p>
+          <p>Deriv live signals</p>
         </div>
       </div>
 
       <div class="topbar-actions">
-        <span class="mode-pill"><span class="live-dot"></span> Live Deriv · Shadow</span>
+        <span class="mode-pill"><span class="live-dot"></span> Live Deriv · Signals</span>
         <label class="symbol-wrap">
           <span>Pair</span>
           <select id="symbolSelect" aria-label="Select pair"></select>
@@ -34,10 +34,6 @@
         <button class="btn" id="pairsBtn" type="button">
           <span class="btn-icon" aria-hidden="true">▦</span>
           <span class="btn-label">Pairs</span>
-        </button>
-        <button class="btn btn-primary" id="refreshBtn" type="button">
-          <span class="btn-icon" aria-hidden="true">↻</span>
-          <span class="btn-label">Run replay</span>
         </button>
       </div>
     </header>
@@ -55,7 +51,7 @@
             <div class="context-tile">
               <span class="eyebrow">D1 bias</span>
               <div class="bias-value flat" id="biasValue">—</div>
-              <span class="context-note" id="biasNote">Run a replay to load context</span>
+              <span class="context-note" id="biasNote">Waiting for first sync</span>
             </div>
             <div class="context-tile">
               <span class="eyebrow">State machine</span>
@@ -71,10 +67,10 @@
         <article class="card stats-card">
           <div class="card-head">
             <span>Performance</span>
-            <span class="tag-soft">Shadow book</span>
+            <span class="tag-soft">Signal book</span>
           </div>
           <div class="stats-grid" id="statsGrid"></div>
-          <p class="stat-note">Simulated fills · no costs · UTC timestamps</p>
+          <p class="stat-note">Tracked outcomes · no costs · UTC timestamps</p>
         </article>
       </section>
 
@@ -161,9 +157,9 @@
       </section>
 
       <footer class="footer">
-        <span><span class="status-led"></span> Live Deriv · Shadow</span>
+        <span><span class="status-led"></span> Live Deriv · Signals</span>
         <span>Deriv public market data</span>
-        <span>No orders are placed</span>
+        <span>Signals only — no execution</span>
       </footer>
     </main>
   </div>

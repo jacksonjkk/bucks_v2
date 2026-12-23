@@ -589,8 +589,7 @@ function emptyState(filtered = false) {
       <div class="empty-icon" aria-hidden="true">◎</div>
       <div>
         <h3>${filtered ? "No signals match this filter" : "No signals yet"}</h3>
-        <p>${filtered ? "Try the All filter to see every stored signal." : "Sync a pair to fetch Deriv candles and generate the first signals for it."}</p>
-        <button class="btn btn-primary" type="button" data-action="sync">Sync now</button>
+        <p>${filtered ? "Try the All filter to see every stored signal." : ""}</p>
       </div>
     </div>
   `;
@@ -859,10 +858,6 @@ function bindEvents() {
   });
 
   $("signalsList").addEventListener("click", (event) => {
-    if (event.target.closest('[data-action="sync"]')) {
-      syncPairs();
-      return;
-    }
     const row = event.target.closest(".signal-row");
     if (row) openSignal(row.dataset.id);
   });

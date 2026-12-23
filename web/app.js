@@ -13,10 +13,6 @@ let chart = null;
 let indicatorLayers = { zones: true, structure: true, liquidity: true, signals: true, positions: true, events: true, dashboard: true, weekly: true, ema: true, extraEma: false, fallback: false };
 let chartLoaded = { symbol: null, tf: null, lastEpoch: null };
 let chartRequestId = 0;
-  SL: "SL HIT",
-  BE: "BE",
-  CLOSED: "CLOSED",
-};
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (char) => (

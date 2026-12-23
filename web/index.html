@@ -74,69 +74,6 @@
         </article>
       </section>
 
-      <section class="card chart-card" aria-labelledby="chartTitle">
-        <div class="section-head">
-          <div>
-            <div class="section-title-row">
-              <h2 id="chartTitle">Buckshots SMC · Chart</h2>
-              <span class="signal-count" id="chartMeta">M15 · 800 bars</span>
-            </div>
-            <p id="chartSubtitle">Candles, D1 bias and signal plans from the live Deriv feed.</p>
-          </div>
-          <div class="chart-controls">
-            <div class="filters" id="chartTimeframe" role="tablist" aria-label="Chart timeframe">
-              <button class="filter is-active" data-tf="M15" type="button" role="tab" aria-selected="true">M15</button>
-              <button class="filter" data-tf="H1" type="button" role="tab" aria-selected="false">H1</button>
-              <button class="filter" data-tf="D1" type="button" role="tab" aria-selected="false">D1</button>
-            </div>
-            <button class="btn btn-ghost" id="chartBack" type="button">← Back</button>
-            <button class="btn btn-ghost" id="chartForward" type="button">Forward →</button>
-            <button class="btn btn-ghost" id="chartLive" type="button">Latest</button>
-          </div>
-        </div>
-
-        <div class="indicator-controls" id="indicatorControls" aria-label="Indicator layers">
-          <label><input type="checkbox" data-layer="zones" checked> D1 / M15 zones</label>
-          <label><input type="checkbox" data-layer="structure" checked> BOS / CHoCH</label>
-          <label><input type="checkbox" data-layer="liquidity" checked> Daily / weekly levels</label>
-          <label><input type="checkbox" data-layer="signals" checked> Trades + TP/SL boxes</label>
-          <label><input type="checkbox" data-layer="positions" checked> CHoCH 1:2 positions</label>
-          <label><input type="checkbox" data-layer="events" checked> Sweeps / confirmations</label>
-          <label><input type="checkbox" data-layer="dashboard" checked> Dashboard</label>
-          <label><input type="checkbox" data-layer="weekly" checked> Weekly results</label>
-          <label><input type="checkbox" data-layer="ema" checked> D1 EMA 200</label>
-          <label><input type="checkbox" data-layer="extraEma"> Extra EMA 20/50</label>
-          <label><input type="checkbox" data-layer="fallback"> Fallback zones</label>
-          <label>Labels <select id="indicatorLabelMode"><option>Minimal</option><option selected>Smart</option><option>Full</option></select></label>
-        </div>
-        <p class="indicator-note">CHoCH 1:2 boxes are visual positions on eligible structure reversals, using the original session and counter-trend shift gates; they are separate from strategy trades and their win rate. Dashed zones show the latest valid D1/M15 zones; solid areas show selected setup history.</p>
-        <div id="chart" class="chart-shell"></div>
-        <div class="chart-legend" id="chartLegend"></div>
-        <details class="indicator-diagnostics" id="indicatorDiagnostics" hidden>
-          <summary>Full indicator diagnostics</summary>
-          <dl id="indicatorDiagnosticRows"></dl>
-        </details>
-
-        <div class="chart-grid">
-          <div class="chart-stat">
-            <span>D1 bias</span>
-            <strong id="chartBias">—</strong>
-          </div>
-          <div class="chart-stat">
-            <span>Equity</span>
-            <strong id="chartEquity">—</strong>
-          </div>
-          <div class="chart-stat">
-            <span>Max drawdown</span>
-            <strong id="chartDrawdown">—</strong>
-          </div>
-          <div class="chart-stat">
-            <span>POIs</span>
-            <strong id="chartPois">—</strong>
-          </div>
-        </div>
-      </section>
-
       <section class="card signals-card" aria-labelledby="signalsTitle">
         <div class="section-head">
           <div>

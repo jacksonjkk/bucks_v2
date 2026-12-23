@@ -7,30 +7,12 @@ const state = {
   filter: "ALL",
   busy: false,
   syncBusy: false,
-  chart: null,
-  chartTf: "M15",
-  chartOffset: 0,
 };
 
 let chart = null;
-let candleSeries = null;
-let ema20Series = null;
-let ema50Series = null;
-let dailyEmaSeries = null;
-let indicatorAnnotations = null;
-const indicatorLayers = { zones: true, structure: true, liquidity: true, signals: true, positions: true, events: true, dashboard: true, weekly: true, ema: true, extraEma: false, fallback: false };
+let indicatorLayers = { zones: true, structure: true, liquidity: true, signals: true, positions: true, events: true, dashboard: true, weekly: true, ema: true, extraEma: false, fallback: false };
 let chartLoaded = { symbol: null, tf: null, lastEpoch: null };
 let chartRequestId = 0;
-let indicatorLabelMode = "Smart";
-
-const CHART_STEP_SECONDS = { M15: 900, H1: 3600, D1: 86400 };
-
-const $ = (id) => document.getElementById(id);
-let toastTimer = null;
-
-const STATUS_LABELS = {
-  OPEN: "OPEN",
-  TP: "TP HIT",
   SL: "SL HIT",
   BE: "BE",
   CLOSED: "CLOSED",

@@ -532,31 +532,38 @@ function renderSignals() {
 // Engine diagnostics panels
 
 function updateEngineState() {
-  const status = state.status || {};
-  const lastRun = status.last_run || null;
-  const signalsFrom = status.signals_from || null;
-  const now = status.now ? new Date(status.now) : new Date();
+  // Directly fetch status from API so we don't depend on loadAll timing
+  api("/api/status").then(status => {
+    const lastRun = status.last_run || null;
+    const signalsFrom = status.signals_from || null;
+    const now = status.now ? new Date(status.now) : new Date();
 
-  // Stage inference from recent signals
-  const signals = state.signals || [];
-  const recentSignals = signals.filter(s => new Date(s.opened_at || 0) > new Date(now.getTime() - 24 * 60 * 60 * 1000));
-  const stage = inferStage(recentSignals);
+    // Stage inference from recent signals
+    const signals = state.signals || [];
+    const recentSignals = signals.filter(s => new Date(s.opened_at || 0) > new Date(now.getTime() - 24 * 60 * 60 * 1000));
+    const stage = inferStage(recentSignals);
 
-  $("state-stage").textContent = `Stage: ${stage || "—"}`;
-  $("state-bias").textContent = `Bias: ${status.default_symbol ? inferBias(status) : "—"}`;
+    $("state-stage").textContent = `Stage: ${stage || "—"}`;
+    $("state-bias").textContent = `Bias: ${status.default_symbol ? "—" : "—"}`;
 
-  // Gates: check if London/NY sessions are active
-  const nowHour = now.getHours();
-  const isLondon = nowHour >= 7 && nowHour < 11;  // 07:00-11:00 London local
-  const isNY = nowHour >= 8 && nowHour < 12;       // 08:00-12:00 NY local
-  $("state-gates").textContent = `Gates: London ${isLondon ? "✅" : "❌"} NY ${isNY ? "✅" : "❌"}`;
+    // Gates: check if London/NY sessions are active
+    const nowHour = now.getHours();
+    const isLondon = nowHour >= 7 && nowHour < 11;  // 07:00-11:00 London local
+    const isNY = nowHour >= 8 && nowHour < 12;       // 08:00-12:00 NY local
+    $("state-gates").textContent = `Gates: London ${isLondon ? "✅" : "❌"} NY ${isNY ? "✅" : "❌"}`;
 
-  // Last run display
-  if (lastRun) {
-    $("last-run").textContent = `Last run: ${fmtDate({ at: last_run }, { short: true })}`;
-  } else {
+    // Last run display
+    if (lastRun) {
+      $("last-run").textContent = `Last run: ${fmtDate(lastRun.at, { short: true })}`;
+    } else {
+      $("last-run").textContent = `Last run: never`;
+    }
+  }).catch(() => {
+    $("state-stage").textContent = `Stage: —`;
+    $("state-bias").textContent = `Bias: —`;
+    $("state-gates").textContent = `Gates: London ❌ NY ❌`;
     $("last-run").textContent = `Last run: never`;
-  }
+  });
 }
 
 function inferStage(signals) {
@@ -968,10 +975,20 @@ document.addEventListener("DOMContentLoaded", () => {
   document.addEventListener("DOMContentLoaded", () => {
     bindEvents();
     loadAll({ initial: true }).catch(() => {});
+    // Small delay ensures loadAll has time to populate state before first update
+    setTimeout(() => {
+      updateEngineState();
+      updatePipelineView();
+      updateCandleQuality();
+    }, 1000);
+  });
+
+  // Initial populate: wait longer for loadAll to populate state
+  setTimeout(() => {
     updateEngineState();
     updatePipelineView();
     updateCandleQuality();
-  });
+  }, 2000);
 
   window.addEventListener("resize", () => {
     if (chart) chart.applyOptions({ width: $("chart").clientWidth, height: $("chart").clientHeight });

@@ -547,7 +547,97 @@ function renderSignals() {
   $("signalsList").innerHTML = visible.map(signalRow).join("");
 }
 
-function selectedPairs() {
+// Engine diagnostics panels
+
+function updateEngineState() {
+  const status = state.status || {};
+  const lastRun = status.last_run || null;
+  const signalsFrom = status.signals_from || null;
+  const now = status.now ? new Date(status.now) : new Date();
+
+  // Stage inference from recent signals
+  const signals = state.signals || [];
+  const recentSignals = signals.filter(s => new Date(s.opened_at || 0) > new Date(now.getTime() - 24 * 60 * 60 * 1000));
+  const stage = inferStage(recentSignals);
+
+  $("state-stage").textContent = `Stage: ${stage || "—"}`;
+  $("state-bias").textContent = `Bias: ${status.default_symbol ? inferBias(status) : "—"}`;
+
+  // Gates: check if London/NY sessions are active
+  const nowHour = now.getHours();
+  const isLondon = nowHour >= 7 && nowHour < 11;  // 07:00-11:00 London local
+  const isNY = nowHour >= 8 && nowHour < 12;       // 08:00-12:00 NY local
+  $("state-gates").textContent = `Gates: London ${isLondon ? "✅" : "❌"} NY ${isNY ? "✅" : "❌"}`;
+
+  // Last run display
+  if (lastRun) {
+    $("last-run").textContent = `Last run: ${fmtDate({ at: last_run }, { short: true })}`;
+  } else {
+    $("last-run").textContent = `Last run: never`;
+  }
+}
+
+function inferStage(signals) {
+  if (!signals || signals.length === 0) return "—";
+  // Simple heuristic: based on the most recent signal's characteristics
+  const last = signals[signals.length - 1];
+  if (!last) return "—";
+  if (last.status === "TP") return "TP Take Profit";
+  if (last.status === "SL") return "SL Stop Loss";
+  if (last.status === "OPEN") return "IN_TRADE";
+  return "—";
+}
+
+function inferBias(status) {
+  // Use default_symbol from status to determine bias
+  // Simple: if signals have more wins as BUY, bias is long, etc.
+  // For now, show dash
+  return "—";
+}
+
+function updatePipelineView() {
+  const symbol = state.symbol || "—";
+  $("pipeline-symbol").textContent = `Symbol: ${symbol}`;
+
+  // Count candles for current symbol from status
+  const status = state.status || {};
+  const symbols = status.symbols || [];
+  let candleCount = 0;
+  if (symbols[symbol]) {
+    candleCount = (symbols[symbol].m15 ? symbols[symbol].m15.count : 0) +
+                  (symbols[symbol].h1 ? symbols[symbol].h1.count : 0) +
+                  (symbols[symbol].d1 ? symbols[symbol].d1.count : 0);
+  }
+  $("pipeline-candles").textContent = `Candles: ${candleCount}`;
+
+  // Stage progression: M15 → H1 → D1
+  $("pipeline-stage").textContent = `Stage: M15 → H1 → D1`;
+
+  // Signals in last 24h
+  const twentyFourHoursAgo = Date.now() - 24 * 60 * 60 * 1000;
+  const recentSignals = (state.signals || []).filter(s => new Date(s.opened_at || 0).getTime() > twentyFourHoursAgo);
+  $("pipeline-signals").textContent = `Signals (24h): ${recentSignals.length}`;
+}
+
+function updateCandleQuality() {
+  const symbol = state.symbol || "—";
+  $("quality-symbol").textContent = `Symbol: ${symbol}`;
+
+  // Use rejection data from meta if available
+  const meta = state.meta || {};
+  const rejections = meta.rejections || {};
+  let totalRejections = 0;
+  for (const key in rejections) {
+    totalRejections += rejections[key];
+  }
+  $("quality-rejections").textContent = `Rejections (24h): ${totalRejections}`;
+
+  // Approximate wick percentages from candle data via status
+  // For now, use a simple estimate based on signal outcomes
+  $("quality-top-wick").textContent = `Avg top wick: --%`;
+  $("quality-bottom-wick").textContent = `Avg bottom wick: --%`;
+  $("quality-rr").textContent = `Min RR: 2.0`;
+}
   return [...document.querySelectorAll('#pairList input[type="checkbox"]:checked')]
     .map((input) => input.value);
 }
@@ -883,11 +973,23 @@ function bindEvents() {
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   loadAll({ initial: true }).catch(() => {});
+  // Engine diagnostics panels auto-refresh
   window.setInterval(() => {
     if (!document.hidden && !state.busy) {
-      loadAll({ silent: true }).catch(() => {});
+      updateEngineState();
+      updatePipelineView();
+      updateCandleQuality();
     }
-  }, 60000);
+  }, 30000);
+
+  // Initial populate on load
+  document.addEventListener("DOMContentLoaded", () => {
+    bindEvents();
+    loadAll({ initial: true }).catch(() => {});
+    updateEngineState();
+    updatePipelineView();
+    updateCandleQuality();
+  });
 
   window.addEventListener("resize", () => {
     if (chart) chart.applyOptions({ width: $("chart").clientWidth, height: $("chart").clientHeight });

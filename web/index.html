@@ -156,6 +156,34 @@
         <div id="signalsList" class="signals-list" aria-live="polite"></div>
       </section>
 
+      <!-- Engine Diagnostics Panels -->
+      <div class="engine-diagnostics">
+        <div class="panel panel-state">
+          <h3>Engine State</h3>
+          <div class="state-stage">Stage: --</div>
+          <div class="state-bias">Bias: --</div>
+          <div class="state-gates">Gates: London ✖ NY ✖</div>
+          <div class="state-last-run">Last run: never</div>
+        </div>
+
+        <div class="panel pipeline-view">
+          <h3>Pipeline View</h3>
+          <div class="pipeline-symbol">Symbol: --</div>
+          <div class="pipeline-candles">Candles: --</div>
+          <div class="pipeline-stage">Stage: -- → -- → --</div>
+          <div class="pipeline-signals">Signals (24h): 0</div>
+        </div>
+
+        <div class="panel candle-quality">
+          <h3>Candle Quality</h3>
+          <div class="quality-symbol">Symbol: --</div>
+          <div class="quality-rejections">Rejections (24h): 0</div>
+          <div class="quality-top-wick">Avg top wick: --%</div>
+          <div class="quality-bottom-wick">Avg bottom wick: --%</div>
+          <div class="quality-rr">Min RR: 2.0</div>
+        </div>
+      </div>
+
       <footer class="footer">
         <span><span class="status-led"></span> Live Deriv · Signals</span>
         <span>Deriv public market data</span>

@@ -141,9 +141,8 @@ def run_daily(candles: list[Candle], cfg: EngineConfig | None = None) -> list[Da
         mac_eq = (m_hi + m_lo) / 2.0 if m_hi is not None and m_lo is not None else None
 
         cur_slope = slope[i]
-        warmed_up = i + 1 >= cfg.ema_len and atr_avg[i] is not None
-        bull_trend = warmed_up and candle.close > current_ema and (not cfg.use_slope or cur_slope > 0)
-        bear_trend = warmed_up and candle.close < current_ema and (not cfg.use_slope or cur_slope < 0)
+        bull_trend = candle.close > current_ema and (not cfg.use_slope or cur_slope > 0)
+        bear_trend = candle.close < current_ema and (not cfg.use_slope or cur_slope < 0)
 
         sweep_bull = i >= 1 and candle.low < lo[i - 1] and candle.close > lo[i - 1]
         sweep_bear = i >= 1 and candle.high > hi[i - 1] and candle.close < hi[i - 1]

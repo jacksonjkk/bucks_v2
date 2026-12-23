@@ -1128,7 +1128,7 @@ class ShadowEngine:
         if self.stage != WAIT_M15 and not (is_momo and cfg.use_momo):
             return
 
-        timed_out = self.stage == WAIT_M15 and self.cisd_bar is not None and self.i - self.cisd_bar >= cfg.search_exp_b
+        timed_out = self.stage == WAIT_M15 and self.cisd_bar is not None and self.i - self.cisd_bar > cfg.search_exp_b
         against_struct = (self.m15s.trend != self.s_dir) if is_momo else (self.m15s.trend == -self.s_dir)
         ct_no_shift = self.s_ct and cfg.ct_need_shift and ((self.h1.trend if self.h1 else 0) != self.s_dir or self.m15s.trend != self.s_dir)
         gate_block = (cfg.gate_mode == "Block" and against_struct) or ct_no_shift
@@ -1390,9 +1390,9 @@ class ShadowEngine:
                 filled = self.high >= self.entry and self._session_ok()
 
         p_failed = False
-        if self.sl is not None:
+        if not filled and self.sl is not None:
             p_failed = self.close < self.sl if self.t_dir == 1 else self.close > self.sl
-        p_expired = self.i - self.setup_bar >= cfg.expiry_b
+        p_expired = self.i - self.setup_bar > cfg.expiry_b
         p_missed = False
         if not filled and not self.t_conf and self.entry is not None and self.risk is not None:
             p_missed = (

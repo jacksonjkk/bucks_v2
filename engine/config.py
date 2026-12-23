@@ -1,7 +1,6 @@
 """Default inputs for the ported Buckshots SMC v6.4 engine.
 
-Defaults implement the supplied strict D1 → H1 → M15 requirements.
-Optional models require explicit opt-in; TradingView parity remains unverified.
+Values follow the Pine script's input defaults; TradingView parity remains unverified.
 """
 
 from __future__ import annotations
@@ -77,10 +76,10 @@ class EngineConfig:
     # Sessions
     use_london: bool = True
     ldn_start: int = 7
-    ldn_end: int = 17
+    ldn_end: int = 11
     use_new_york: bool = True
     ny_start: int = 8
-    ny_end: int = 17
+    ny_end: int = 12
     sess_mode: str = "Strict (search in session only)"
 
     # Stops / targets
@@ -90,22 +89,22 @@ class EngineConfig:
     sl_beyond_sweep: bool = True
     min_stop_atr: float = 0.5
     max_stop_atr: float = 1.0
-    safe_exit_r: float = 1.5
-    exit_at_safe: bool = True
+    safe_exit_r: float = 2.0
+    exit_at_safe: bool = False
     min_rr: float = 2.0
     fixed_target_r: float = 3.0
     max_rr: float = 6.0
     partial_r: float = 1.0
-    partial_pct: float = 50.0
-    sl_after_partial: str = "Breakeven"
-    max_hold_bars: int = 96
+    partial_pct: float = 0.0
+    sl_after_partial: str = "Half risk (-0.5R)"
+    max_hold_bars: int = 192
     miss_r: float = 1.0
     week_loss_lim: int = 2
     cost_price: float = 0.0
-    trail_atr: float = 1.0
+    trail_atr: float = 0.0  # the Pine script has no trailing stop
 
     # Momentum / daily limits
-    use_momo: bool = False
+    use_momo: bool = True
     run_move_atr: float = 0.6
     run_away_atr: float = 0.4
     momo_lb: int = 48
@@ -147,7 +146,7 @@ class EngineConfig:
     need_sweep_main: bool = False
 
     # CHoCH
-    use_choch: bool = False
+    use_choch: bool = True
     ch_sweep_req: bool = True
     ch_sweep_bars: int = 24
     ch_entry: str = "Retest of CHoCH zone"
@@ -167,9 +166,9 @@ class EngineConfig:
     q_loc_max: float = 0.6
 
     # Counter-trend
-    ct_on: bool = False
-    ct_d1: bool = False
-    ct_choch: bool = False
+    ct_on: bool = True
+    ct_d1: bool = True
+    ct_choch: bool = True
     ct_stretch_atr: float = 1.0
     ct_close_str: float = 0.6
     ct_min_score_d: int = 4

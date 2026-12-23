@@ -348,6 +348,30 @@ button {
   margin-top: 17px;
 }
 
+.context-tile-wide {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px;
+}
+
+.context-tile-wide .eyebrow {
+  margin: 0;
+}
+
+.context-gates {
+  flex: 1;
+  min-width: 0;
+  overflow: visible;
+  margin: 0;
+  color: var(--text);
+  font-family: var(--mono);
+  line-height: 1.4;
+  text-overflow: clip;
+  white-space: normal;
+}
+
 .context-tile {
   min-width: 0;
   padding: 16px;
@@ -411,6 +435,11 @@ button {
   white-space: nowrap;
 }
 
+#stageNote {
+  line-height: 1.4;
+  white-space: normal;
+}
+
 .data-strip {
   position: relative;
   z-index: 1;
@@ -458,6 +487,44 @@ button {
 
 .data-item.is-stale .data-time {
   color: var(--amber);
+}
+
+.context-quality {
+  position: relative;
+  z-index: 1;
+  margin-top: 14px;
+  padding-top: 13px;
+  border-top: 1px solid var(--line-soft);
+}
+
+.context-quality .eyebrow {
+  margin-bottom: 9px;
+}
+
+.quality-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.quality-metric {
+  min-width: 0;
+}
+
+.quality-metric dt {
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.quality-metric dd {
+  margin: 5px 0 0;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
 }
 
 .engine-note {
@@ -1570,6 +1637,10 @@ button {
 
   .data-strip {
     grid-template-columns: 1fr;
+  }
+
+  .quality-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .data-item {

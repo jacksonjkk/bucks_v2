@@ -40,8 +40,16 @@ public final class LiveQuoteClient {
     }
     public void stop() {
         stopped = true;
-        try { if (socket != null) socket.close(); } catch (IOException ignored) {}
-        if (thread != null) thread.interrupt();
+        Socket activeSocket = socket;
+        if (activeSocket != null) {
+            Thread closer = new Thread(() -> {
+                try { activeSocket.close(); } catch (IOException ignored) {}
+            }, "buckshots-quotes-close");
+            closer.setDaemon(true);
+            closer.start();
+        }
+        Thread reader = thread;
+        if (reader != null) reader.interrupt();
     }
     private void loop() {
         long retry = 2000;

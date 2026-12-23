@@ -12,6 +12,7 @@ import os
 import sqlite3
 from datetime import datetime, timezone
 from typing import Any, Iterable
+from zoneinfo import ZoneInfo
 
 from engine.candles import load_candles, load_d1_seeded
 from engine.config import EngineConfig
@@ -39,6 +40,60 @@ def utc_iso(epoch: int | float | None) -> str | None:
 
 def now_iso() -> str:
     return datetime.now(tz=timezone.utc).isoformat()
+
+
+def _candle_quality(conn: sqlite3.Connection, symbol: str) -> dict[str, Any]:
+    cutoff = int(datetime.now(tz=timezone.utc).timestamp()) - 24 * 60 * 60
+    rows = conn.execute(
+        """
+        SELECT open, high, low, close
+        FROM candles
+        WHERE symbol = ? AND timeframe = 'M15' AND epoch >= ?
+        ORDER BY epoch DESC
+        LIMIT 96
+        """,
+        (symbol, cutoff),
+    ).fetchall()
+    upper_wicks = []
+    lower_wicks = []
+    for row in rows:
+        candle_range = float(row["high"]) - float(row["low"])
+        if candle_range <= 0:
+            continue
+        upper_wicks.append((float(row["high"]) - max(float(row["open"]), float(row["close"]))) / candle_range * 100)
+        lower_wicks.append((min(float(row["open"]), float(row["close"])) - float(row["low"])) / candle_range * 100)
+
+    quarantine_exists = conn.execute(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'quarantined_candles'"
+    ).fetchone()
+    rejected = None
+    if quarantine_exists:
+        rejected = conn.execute(
+            """
+            SELECT COUNT(*) FROM quarantined_candles
+            WHERE symbol = ? AND quarantined_at >= datetime('now', '-1 day')
+            """,
+            (symbol,),
+        ).fetchone()[0]
+
+    return {
+        "rejections_24h": int(rejected) if rejected is not None else None,
+        "wick_bars_24h": len(upper_wicks),
+        "avg_top_wick_pct": round(sum(upper_wicks) / len(upper_wicks), 1) if upper_wicks else None,
+        "avg_bottom_wick_pct": round(sum(lower_wicks) / len(lower_wicks), 1) if lower_wicks else None,
+        "min_rr": EngineConfig().min_rr,
+    }
+
+
+def _session_gates(now: datetime | None = None) -> dict[str, bool]:
+    now = now or datetime.now(tz=timezone.utc)
+    config = EngineConfig()
+    london_hour = now.astimezone(ZoneInfo("Europe/London")).hour
+    new_york_hour = now.astimezone(ZoneInfo("America/New_York")).hour
+    return {
+        "london": config.use_london and config.ldn_start <= london_hour < config.ldn_end,
+        "new_york": config.use_new_york and config.ny_start <= new_york_hour < config.ny_end,
+    }
 
 
 FORWARD_ONLY_META_KEY = "forward_only_started_at_epoch"
@@ -175,6 +230,36 @@ def signals_from_events(symbol: str, events: Iterable[SignalEvent]) -> list[dict
     return records
 
 
+def _forward_only_records(
+    records: Iterable[dict[str, Any]], cutoff: int | None
+) -> list[dict[str, Any]]:
+    if cutoff is None:
+        return list(records)
+    return [
+        record
+        for record in records
+        if int(record.get("opened_epoch") or 0) >= cutoff
+    ]
+
+
+def _forward_trade_metrics(records: Iterable[dict[str, Any]]) -> dict[str, Any]:
+    closed = [
+        record
+        for record in records
+        if record.get("closed_epoch") is not None and record.get("raw_r") is not None
+    ]
+    raw_results = [float(record["raw_r"]) for record in closed]
+    sized_results = [float(record.get("sized_r") or 0) for record in closed]
+    return {
+        "trades": len(closed),
+        "wins": sum(value > 0.05 for value in raw_results),
+        "losses": sum(value < -0.05 for value in raw_results),
+        "break_evens": sum(abs(value) <= 0.05 for value in raw_results),
+        "total_raw_r": sum(raw_results),
+        "total_sized_r": sum(sized_results),
+    }
+
+
 def _series_meta(conn: sqlite3.Connection, symbol: str, timeframe: str) -> dict[str, Any]:
     row = conn.execute(
         """
@@ -212,6 +297,7 @@ def data_status(conn: sqlite3.Connection, symbol: str) -> dict[str, Any]:
         "d1_seed_count": seed["count"],
         "m15_age_minutes": age_minutes,
         "last_run": last_run,
+        "quality": _candle_quality(conn, symbol),
     }
 
 
@@ -230,10 +316,12 @@ def list_symbols(conn: sqlite3.Connection) -> list[str]:
 
 def app_status(conn: sqlite3.Connection) -> dict[str, Any]:
     symbols = list_symbols(conn)
+    now = datetime.now(tz=timezone.utc)
     return {
         "mode": "signals",
         "engine_version": ENGINE_VERSION,
-        "now": now_iso(),
+        "now": now.isoformat(),
+        "session_gates": _session_gates(now),
         "default_symbol": DEFAULT_SYMBOL if DEFAULT_SYMBOL in symbols else (symbols[0] if symbols else None),
         "symbols": [data_status(conn, symbol) for symbol in symbols],
         "last_run": get_meta(conn, "last_run"),
@@ -258,12 +346,8 @@ def run_shadow_for_symbol(
     result = ShadowEngine(config or EngineConfig()).run(m15, d1, h1)
     records = signals_from_events(symbol, result.events)
     cutoff = _forward_only_cutoff(conn)
-    if cutoff is not None:
-        records = [
-            record
-            for record in records
-            if int(record.get("opened_epoch") or 0) >= cutoff
-        ]
+    records = _forward_only_records(records, cutoff)
+    forward_metrics = _forward_trade_metrics(records)
     replace_symbol_signals(conn, symbol, records)
     from dataclasses import asdict
     import json
@@ -288,12 +372,12 @@ def run_shadow_for_symbol(
         "execution_permitted": False,
         "final_stage": result.final_stage,
         "final_bias": result.final_bias,
-        "trades": result.trades,
-        "wins": result.wins,
-        "losses": result.losses,
-        "break_evens": result.break_evens,
-        "total_raw_r": round(result.total_raw_r, 2),
-        "total_sized_r": round(result.total_sized_r, 2),
+        "trades": forward_metrics["trades"],
+        "wins": forward_metrics["wins"],
+        "losses": forward_metrics["losses"],
+        "break_evens": forward_metrics["break_evens"],
+        "total_raw_r": round(forward_metrics["total_raw_r"], 2),
+        "total_sized_r": round(forward_metrics["total_sized_r"], 2),
         "m15_bars": len(m15),
         "h1_bars": len(h1),
         "d1_bars": len(d1),

@@ -70,7 +70,9 @@ def main():
         for dex in sorted((work/'dex').glob('*.dex')):
             archive.write(dex, dex.name)
     run(build_tools/'zipalign', '-f', '-p', '4', work/'unaligned.apk', work/'aligned.apk')
-    keystore = work/'debug.keystore'
+    keystore = Path.home()/'.android'/'debug.keystore'
+    if not keystore.exists():
+        keystore = work/'debug.keystore'
     if not keystore.exists():
         run(keytool, '-genkeypair', '-keystore', keystore, '-alias', 'androiddebugkey',
             '-storepass', 'android', '-keypass', 'android', '-dname', 'CN=Android Debug,O=Android,C=US',

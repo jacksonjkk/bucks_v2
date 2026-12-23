@@ -10,7 +10,13 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app_service import _forward_only_cutoff, pair_name, signals_from_events  # noqa: E402
+from app_service import (  # noqa: E402
+    _forward_only_cutoff,
+    _forward_only_records,
+    _forward_trade_metrics,
+    pair_name,
+    signals_from_events,
+)
 from engine.shadow import SignalEvent  # noqa: E402
 from store import (  # noqa: E402
     connect,
@@ -235,6 +241,27 @@ class ForwardOnlyTests(unittest.TestCase):
         remaining = {row["id"] for row in list_signals(self.conn, "frxEURUSD")}
         self.assertEqual(remaining, {"future"})
         self.assertEqual(_forward_only_cutoff(self.conn), cutoff)
+
+    def test_forward_metrics_exclude_historical_trades_but_keep_open_signals(self) -> None:
+        historical_loss = self._record("historical", 1000)
+        historical_loss.update(status="SL", raw_r=-1.0, sized_r=-0.75)
+        forward_loss = self._record("forward-loss", 3000)
+        forward_loss.update(status="SL", raw_r=-1.0, sized_r=-0.75)
+        open_signal = self._record("forward-open", 4000)
+        open_signal.update(status="OPEN", closed_epoch=None, raw_r=None, sized_r=None)
+
+        records = _forward_only_records(
+            [historical_loss, forward_loss, open_signal], cutoff=2000
+        )
+        metrics = _forward_trade_metrics(records)
+
+        self.assertEqual([record["id"] for record in records], ["forward-loss", "forward-open"])
+        self.assertEqual(metrics["trades"], 1)
+        self.assertEqual(metrics["wins"], 0)
+        self.assertEqual(metrics["losses"], 1)
+        self.assertEqual(metrics["break_evens"], 0)
+        self.assertEqual(metrics["total_raw_r"], -1.0)
+        self.assertEqual(metrics["total_sized_r"], -0.75)
 
     def test_disabled_never_purges_or_stamps(self) -> None:
         replace_symbol_signals(self.conn, "frxEURUSD", [self._record("past", 1000)])

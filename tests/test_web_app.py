@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -105,6 +106,21 @@ class WebAppTests(unittest.TestCase):
         self.assertEqual(payload["mode"], "signals")
         self.assertEqual(payload["symbols"][0]["symbol"], SYMBOL)
         self.assertEqual(payload["stats"]["total"], 1)
+
+    def test_status_reports_current_diagnostic_inputs(self) -> None:
+        last_closed = int(time.time() // 900) * 900 - 900
+        conn = connect(os.environ["SIGNALS_DB"])
+        try:
+            upsert_candles(conn, SYMBOL, "M15", _candles(last_closed - 95 * 900, 900, 96))
+        finally:
+            conn.close()
+
+        payload = self.client.get("/api/status").json()
+        pair = payload["symbols"][0]
+        self.assertEqual(pair["quality"]["avg_top_wick_pct"], 25.0)
+        self.assertEqual(pair["quality"]["avg_bottom_wick_pct"], 50.0)
+        self.assertEqual(pair["quality"]["min_rr"], 2.0)
+        self.assertEqual(set(payload["session_gates"]), {"london", "new_york"})
 
     def test_signals_and_detail(self) -> None:
         response = self.client.get("/api/signals", params={"symbol": SYMBOL})

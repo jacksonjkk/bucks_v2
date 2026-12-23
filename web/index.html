@@ -7,7 +7,7 @@
   <meta name="description" content="Buckshots SMC signals for Deriv forex charts.">
   <link rel="manifest" href="/static/manifest.webmanifest">
   <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/static/styles.css?v=performance-1">
+  <link rel="stylesheet" href="/static/styles.css?v=performance-4">
   <link rel="stylesheet" href="/static/performance.css?v=1">
   <title>Buckshots SMC · Signals</title>
 </head>
@@ -58,9 +58,34 @@
               <div class="stage-value" id="stageValue">—</div>
               <span class="context-note" id="stageNote">Closed candles only</span>
             </div>
+            <div class="context-tile context-tile-wide">
+              <span class="eyebrow">Session gates</span>
+              <span id="diagGates" class="context-note context-gates">—</span>
+            </div>
           </div>
 
           <div class="data-strip" id="dataGrid"></div>
+          <section class="context-quality" aria-labelledby="candleQualityTitle">
+            <h3 id="candleQualityTitle" class="eyebrow">Candle quality</h3>
+            <dl class="quality-grid">
+              <div class="quality-metric">
+                <dt>Rejections (24h)</dt>
+                <dd id="diagRejections">—</dd>
+              </div>
+              <div class="quality-metric">
+                <dt>Avg top wick / range (24h)</dt>
+                <dd id="diagTopWick">—</dd>
+              </div>
+              <div class="quality-metric">
+                <dt>Avg bottom wick / range (24h)</dt>
+                <dd id="diagBottomWick">—</dd>
+              </div>
+              <div class="quality-metric">
+                <dt>Min RR</dt>
+                <dd id="diagMinRr">—</dd>
+              </div>
+            </dl>
+          </section>
           <p class="engine-note" id="engineNote">No replay has been run for this pair yet.</p>
         </article>
 
@@ -92,34 +117,6 @@
         </div>
         <div id="signalsList" class="signals-list" aria-live="polite"></div>
       </section>
-
-      <!-- Engine Diagnostics Panels -->
-      <div class="engine-diagnostics">
-        <div class="panel panel-state">
-          <h3>Engine State</h3>
-          <div class="state-stage">Stage: --</div>
-          <div class="state-bias">Bias: --</div>
-          <div class="state-gates">Gates: London ✖ NY ✖</div>
-          <div class="state-last-run">Last run: never</div>
-        </div>
-
-        <div class="panel pipeline-view">
-          <h3>Pipeline View</h3>
-          <div class="pipeline-symbol">Symbol: --</div>
-          <div class="pipeline-candles">Candles: --</div>
-          <div class="pipeline-stage">Stage: -- → -- → --</div>
-          <div class="pipeline-signals">Signals (24h): 0</div>
-        </div>
-
-        <div class="panel candle-quality">
-          <h3>Candle Quality</h3>
-          <div class="quality-symbol">Symbol: --</div>
-          <div class="quality-rejections">Rejections (24h): 0</div>
-          <div class="quality-top-wick">Avg top wick: --%</div>
-          <div class="quality-bottom-wick">Avg bottom wick: --%</div>
-          <div class="quality-rr">Min RR: 2.0</div>
-        </div>
-      </div>
 
       <footer class="footer">
         <span><span class="status-led"></span> Live Deriv · Signals</span>
@@ -170,6 +167,6 @@
 
   <script src="/static/lightweight-charts.standalone.production.js"></script>
   <script src="/static/indicator.js?v=smc-overlays-6"></script>
-  <script src="/static/app.js?v=smc-overlays-8"></script>
+  <script src="/static/app.js?v=smc-overlays-14"></script>
 </body>
 </html>

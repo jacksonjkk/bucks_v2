@@ -9,7 +9,11 @@ const state = {
   syncBusy: false,
 };
 
+const $ = (id) => document.getElementById(id);
+
 let chart = null;
+let toastTimer = null;
+let indicatorLabelMode = "Smart";
 let indicatorLayers = { zones: true, structure: true, liquidity: true, signals: true, positions: true, events: true, dashboard: true, weekly: true, ema: true, extraEma: false, fallback: false };
 let chartLoaded = { symbol: null, tf: null, lastEpoch: null };
 let chartRequestId = 0;
@@ -103,7 +107,7 @@ function statusClass(status) {
 }
 
 function statusLabel(status) {
-  return STATUS_LABELS[status] || status || "—";
+  return status || "—";
 }
 
 function resultClass(value) {
@@ -445,8 +449,9 @@ function renderStatus() {
   }
 
   $("stageValue").textContent = lastRun ? String(lastRun.final_stage || "—").replaceAll("_", " ") : "NOT RUN";
+  const outcomeLabel = status?.signals_from ? "Forward test" : "Full replay";
   $("stageNote").textContent = lastRun
-    ? `${lastRun.trades || 0} trades · ${lastRun.wins || 0}W / ${lastRun.losses || 0}L`
+    ? `${outcomeLabel}: ${lastRun.trades || 0} closed · ${lastRun.wins || 0}W / ${lastRun.losses || 0}L`
     : "Closed candles only";
 
   const m15 = data && data.m15 ? data.m15 : null;
@@ -465,10 +470,7 @@ function renderStatus() {
   } else if (!lastRun) {
     $("engineNote").textContent = "Candles are loaded. Signals are generated automatically after each sync.";
   } else {
-    const seed = lastRun.d1_seed_bars ? ` · ${lastRun.d1_seed_bars} D1 seed` : "";
-    $("engineNote").textContent =
-      `${lastRun.m15_bars || 0} M15 · ${lastRun.h1_bars || 0} H1 · ${lastRun.d1_bars || 0} D1${seed}` +
-      ` · ${lastRun.engine_version || "signals"}`;
+    $("engineNote").textContent = `Engine version: ${lastRun.engine_version || "signals"}`;
   }
 }
 
@@ -512,10 +514,12 @@ function renderSignals() {
   const visible = state.filter === "ALL" ? all : all.filter((signal) => signal.status === state.filter);
   const stats = state.stats || { open: 0 };
   const pair = state.symbol ? pairLabel(state.symbol) : "pair";
+  const since24h = Date.now() - 24 * 60 * 60 * 1000;
+  const recentCount = all.filter((signal) => new Date(signal.opened_at || 0).getTime() >= since24h).length;
 
   $("signalCount").textContent = String(visible.length);
   $("signalsSubtitle").textContent =
-    `${all.length} stored signal${all.length === 1 ? "" : "s"} · ${stats.open || 0} open · ${pair}`;
+    `${all.length} stored signal${all.length === 1 ? "" : "s"} · ${stats.open || 0} open · ${recentCount} in 24h · ${pair}`;
 
   if (!visible.length) {
     $("signalsList").innerHTML = emptyState(all.length > 0);
@@ -525,104 +529,23 @@ function renderSignals() {
   $("signalsList").innerHTML = visible.map(signalRow).join("");
 }
 
-// Engine diagnostics panels
+function renderDiagnostics() {
+  const pair = selectedStatus();
+  const quality = pair?.quality || null;
+  const gates = state.status?.session_gates || null;
+  const fmtPercent = (value) => value === null || value === undefined ? "—" : `${Number(value).toFixed(1)}%`;
 
-function updateEngineState() {
-  // Directly fetch status from API so we don't depend on loadAll timing
-  api("/api/status").then(status => {
-    const lastRun = status.last_run || null;
-    const signalsFrom = status.signals_from || null;
-    const now = status.now ? new Date(status.now) : new Date();
+  $("diagGates").textContent = gates
+    ? `London ${gates.london ? "OPEN" : "CLOSED"} · NY ${gates.new_york ? "OPEN" : "CLOSED"}`
+    : "—";
 
-    // Stage inference from recent signals
-    const signals = state.signals || [];
-    const recentSignals = signals.filter(s => new Date(s.opened_at || 0) > new Date(now.getTime() - 24 * 60 * 60 * 1000));
-    const stage = inferStage(recentSignals);
-
-    $("state-stage").textContent = `Stage: ${stage || "—"}`;
-    $("state-bias").textContent = `Bias: ${status.default_symbol ? "—" : "—"}`;
-
-    // Gates: check if London/NY sessions are active
-    const nowHour = now.getHours();
-    const isLondon = nowHour >= 7 && nowHour < 11;  // 07:00-11:00 London local
-    const isNY = nowHour >= 8 && nowHour < 12;       // 08:00-12:00 NY local
-    $("state-gates").textContent = `Gates: London ${isLondon ? "✅" : "❌"} NY ${isNY ? "✅" : "❌"}`;
-
-    // Last run display
-    if (lastRun) {
-      $("last-run").textContent = `Last run: ${fmtDate(lastRun.at, { short: true })}`;
-    } else {
-      $("last-run").textContent = `Last run: never`;
-    }
-  }).catch(() => {
-    $("state-stage").textContent = `Stage: —`;
-    $("state-bias").textContent = `Bias: —`;
-    $("state-gates").textContent = `Gates: London ❌ NY ❌`;
-    $("last-run").textContent = `Last run: never`;
-  });
+  $("diagRejections").textContent = quality?.rejections_24h ?? "—";
+  $("diagTopWick").textContent = fmtPercent(quality?.avg_top_wick_pct);
+  $("diagBottomWick").textContent = fmtPercent(quality?.avg_bottom_wick_pct);
+  $("diagMinRr").textContent = quality?.min_rr === null || quality?.min_rr === undefined ? "—" : Number(quality.min_rr).toFixed(1);
 }
 
-function inferStage(signals) {
-  if (!signals || signals.length === 0) return "—";
-  // Simple heuristic: based on the most recent signal's characteristics
-  const last = signals[signals.length - 1];
-  if (!last) return "—";
-  if (last.status === "TP") return "TP Take Profit";
-  if (last.status === "SL") return "SL Stop Loss";
-  if (last.status === "OPEN") return "IN_TRADE";
-  return "—";
-}
-
-function inferBias(status) {
-  // Use default_symbol from status to determine bias
-  // Simple: if signals have more wins as BUY, bias is long, etc.
-  // For now, show dash
-  return "—";
-}
-
-function updatePipelineView() {
-  const symbol = state.symbol || "—";
-  $("pipeline-symbol").textContent = `Symbol: ${symbol}`;
-
-  // Count candles for current symbol from status
-  const status = state.status || {};
-  const symbols = status.symbols || [];
-  let candleCount = 0;
-  if (symbols[symbol]) {
-    candleCount = (symbols[symbol].m15 ? symbols[symbol].m15.count : 0) +
-                  (symbols[symbol].h1 ? symbols[symbol].h1.count : 0) +
-                  (symbols[symbol].d1 ? symbols[symbol].d1.count : 0);
-  }
-  $("pipeline-candles").textContent = `Candles: ${candleCount}`;
-
-  // Stage progression: M15 → H1 → D1
-  $("pipeline-stage").textContent = `Stage: M15 → H1 → D1`;
-
-  // Signals in last 24h
-  const twentyFourHoursAgo = Date.now() - 24 * 60 * 60 * 1000;
-  const recentSignals = (state.signals || []).filter(s => new Date(s.opened_at || 0).getTime() > twentyFourHoursAgo);
-  $("pipeline-signals").textContent = `Signals (24h): ${recentSignals.length}`;
-}
-
-function updateCandleQuality() {
-  const symbol = state.symbol || "—";
-  $("quality-symbol").textContent = `Symbol: ${symbol}`;
-
-  // Use rejection data from meta if available
-  const meta = state.meta || {};
-  const rejections = meta.rejections || {};
-  let totalRejections = 0;
-  for (const key in rejections) {
-    totalRejections += rejections[key];
-  }
-  $("quality-rejections").textContent = `Rejections (24h): ${totalRejections}`;
-
-  // Approximate wick percentages from candle data via status
-  // For now, use a simple estimate based on signal outcomes
-  $("quality-top-wick").textContent = `Avg top wick: --%`;
-  $("quality-bottom-wick").textContent = `Avg bottom wick: --%`;
-  $("quality-rr").textContent = `Min RR: 2.0`;
-}
+function selectedPairs() {
   return [...document.querySelectorAll('#pairList input[type="checkbox"]:checked')]
     .map((input) => input.value);
 }
@@ -773,7 +696,7 @@ async function loadAll({ initial = false, silent = false } = {}) {
     populateSymbols(status);
     renderPairList();
 
-    if (state.symbol) {
+    if (state.symbol && $("chart")) {
       try {
         await loadChart();
       } catch (error) {
@@ -787,6 +710,7 @@ async function loadAll({ initial = false, silent = false } = {}) {
       renderStatus();
       renderStats();
       renderSignals();
+      renderDiagnostics();
       return;
     }
 
@@ -803,6 +727,7 @@ async function loadSignals() {
     renderStatus();
     renderStats();
     renderSignals();
+    renderDiagnostics();
     return;
   }
   const symbol = state.symbol;
@@ -814,6 +739,7 @@ async function loadSignals() {
     renderStatus();
     renderStats();
     renderSignals();
+    renderDiagnostics();
   } catch (error) {
     toast(error.message, true);
   }
@@ -869,11 +795,11 @@ async function syncPairs() {
 }
 
 function bindEvents() {
-  $("indicatorLabelMode").addEventListener("change", (event) => {
+  $("indicatorLabelMode")?.addEventListener("change", (event) => {
     indicatorLabelMode = event.target.value;
     if (state.chart) renderOverlays(state.chart, chartCandles(state.chart.candles));
   });
-  $("indicatorControls").addEventListener("change", (event) => {
+  $("indicatorControls")?.addEventListener("change", (event) => {
     const layer = event.target.dataset.layer;
     if (!(layer in indicatorLayers)) return;
     indicatorLayers[layer] = event.target.checked;
@@ -898,7 +824,7 @@ function bindEvents() {
     state.symbol = event.target.value;
     rememberSymbol(state.symbol);
     loadSignals();
-    loadChart().catch((error) => toast(error.message, true));
+    if ($("chart")) loadChart().catch((error) => toast(error.message, true));
   });
 
   $("filters").addEventListener("click", (event) => {
@@ -913,7 +839,7 @@ function bindEvents() {
     renderSignals();
   });
 
-  $("chartTimeframe").addEventListener("click", (event) => {
+  $("chartTimeframe")?.addEventListener("click", (event) => {
     const button = event.target.closest(".filter");
     if (!button) return;
     state.chartTf = button.dataset.tf || "M15";
@@ -925,9 +851,9 @@ function bindEvents() {
     loadChart().catch((error) => toast(error.message, true));
   });
 
-  $("chartBack").addEventListener("click", () => shiftChart(-1));
-  $("chartForward").addEventListener("click", () => shiftChart(1));
-  $("chartLive").addEventListener("click", () => {
+  $("chartBack")?.addEventListener("click", () => shiftChart(-1));
+  $("chartForward")?.addEventListener("click", () => shiftChart(1));
+  $("chartLive")?.addEventListener("click", () => {
     state.chartOffset = 0;
     loadChart().catch((error) => toast(error.message, true));
   });
@@ -958,33 +884,6 @@ function bindEvents() {
 document.addEventListener("DOMContentLoaded", () => {
   bindEvents();
   loadAll({ initial: true }).catch(() => {});
-  // Engine diagnostics panels auto-refresh
-  window.setInterval(() => {
-    if (!document.hidden && !state.busy) {
-      updateEngineState();
-      updatePipelineView();
-      updateCandleQuality();
-    }
-  }, 30000);
-
-  // Initial populate on load
-  document.addEventListener("DOMContentLoaded", () => {
-    bindEvents();
-    loadAll({ initial: true }).catch(() => {});
-    // Small delay ensures loadAll has time to populate state before first update
-    setTimeout(() => {
-      updateEngineState();
-      updatePipelineView();
-      updateCandleQuality();
-    }, 1000);
-  });
-
-  // Initial populate: wait longer for loadAll to populate state
-  setTimeout(() => {
-    updateEngineState();
-    updatePipelineView();
-    updateCandleQuality();
-  }, 2000);
 
   window.addEventListener("resize", () => {
     if (chart) chart.applyOptions({ width: $("chart").clientWidth, height: $("chart").clientHeight });
